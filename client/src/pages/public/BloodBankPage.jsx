@@ -40,7 +40,7 @@ export const BloodBankPage = () => {
   ];
 
   return (
-    <div className="space-y-14 pb-20">
+    <div className="space-y-14 pb-20 w-full max-w-full overflow-x-hidden min-w-0">
       {/* Top Banner - Matches Original Medical Palette */}
       <section className="relative bg-gradient-to-b from-rose-50/60 via-teal-50/40 to-[#F8FAFC] border-b border-slate-200/80 py-10 sm:py-14 px-4 overflow-hidden">
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-red-500/5 rounded-full blur-3xl pointer-events-none" />

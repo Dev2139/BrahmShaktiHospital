@@ -190,7 +190,7 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-slate-950 flex flex-col lg:flex-row w-full max-w-full overflow-x-hidden min-w-0">
       {/* LEFT PANEL: Showcase Slider (Responsive: Compact on mobile, Full-screen on desktop) */}
       <div className="lg:w-1/2 relative min-h-[260px] sm:min-h-[380px] lg:min-h-screen flex flex-col justify-between p-6 sm:p-10 lg:p-12 overflow-hidden bg-slate-900 select-none">
         {/* Background Slides with Cross-Fade */}

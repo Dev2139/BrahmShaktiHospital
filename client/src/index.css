@@ -3,23 +3,47 @@
 @tailwind utilities;
 
 @layer base {
-  html,
-  body,
-  #root {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    overflow-x: hidden;
-    max-width: 100%;
-    width: 100%;
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    position: relative;
+    margin: 0;
+    padding: 0;
     background-color: #F4FBFD;
     color: #1E293B;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #root {
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    position: relative;
+  }
+
+  /* Prevent elements from pushing out document boundary */
+  img, embed, object, video, canvas, svg {
+    max-width: 100%;
+    height: auto;
   }
 
   :focus-visible {

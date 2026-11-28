@@ -79,7 +79,7 @@ export const LabResultsPage = () => {
   const handlePrint = () => window.print();
 
   return (
-    <div className="min-h-screen bg-[#F0FBFC]">
+    <div className="min-h-screen bg-[#F0FBFC] w-full max-w-full overflow-x-hidden min-w-0">
       {/* Page Header - Seamless with Medical Theme */}
       <div className="relative bg-gradient-to-r from-[#E0F8FC] via-[#F0FBFC] to-[#E9F9FC] border-b border-slate-200/60 py-10 sm:py-14 px-4 sm:px-6 overflow-hidden">
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#018AAE]/5 rounded-full blur-3xl pointer-events-none" />
@@ -283,8 +283,8 @@ export const LabResultsPage = () => {
                       </div>
 
                       {report.status === 'Result Ready' ? (
-                        <div className="rounded-xl border border-medical-border overflow-hidden">
-                          <table className="w-full text-sm">
+                        <div className="rounded-xl border border-medical-border overflow-x-auto min-w-0">
+                          <table className="w-full min-w-[480px] text-sm">
                             <thead>
                               <tr className="bg-secondary text-white text-left text-[11px] uppercase tracking-wide">
                                 <th className="px-4 py-2.5 font-bold">Investigation Parameter</th>

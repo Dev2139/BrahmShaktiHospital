@@ -129,7 +129,7 @@ export const DepartmentsPage = () => {
   const activeDepartmentObj = departments.find((d) => d.id === selectedDeptId);
 
   return (
-    <div className="min-h-screen bg-[#F0FBFC] space-y-6 sm:space-y-10 pb-20">
+    <div className="min-h-screen bg-[#F0FBFC] space-y-6 sm:space-y-10 pb-20 w-full max-w-full overflow-x-hidden min-w-0">
       {/* 1. Hero Banner with Provided Medical Background Texture & Clinical Stethoscope Visual */}
       <section
         className="relative border-b border-slate-200/80 pt-8 pb-10 sm:py-12 md:py-14 px-4 sm:px-6 lg:px-8 overflow-hidden bg-cover bg-center bg-no-repeat"

@@ -102,7 +102,7 @@ export const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-slate-950 flex flex-col lg:flex-row w-full max-w-full overflow-x-hidden min-w-0">
       {/* LEFT PANEL: 3-Image Showcase Slider */}
       <div className="lg:w-1/2 relative min-h-[460px] lg:min-h-screen flex flex-col justify-between p-8 sm:p-12 overflow-hidden bg-slate-900 select-none">
         {slides.map((s, idx) => (

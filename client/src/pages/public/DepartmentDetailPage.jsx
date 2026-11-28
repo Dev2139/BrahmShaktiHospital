@@ -173,7 +173,7 @@ export const DepartmentDetailPage = () => {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] bg-[#F4FBFD] py-20 px-4 flex items-center justify-center">
+      <div className="min-h-[70vh] bg-[#F4FBFD] py-20 px-4 flex items-center justify-center w-full max-w-full overflow-x-hidden min-w-0">
         <div className="w-10 h-10 border-4 border-[#018AAE] border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -181,7 +181,7 @@ export const DepartmentDetailPage = () => {
 
   if (!department) {
     return (
-      <div className="min-h-[70vh] bg-[#F4FBFD] py-20 px-4 flex items-center justify-center">
+      <div className="min-h-[70vh] bg-[#F4FBFD] py-20 px-4 flex items-center justify-center w-full max-w-full overflow-x-hidden min-w-0">
         <div className="max-w-md mx-auto bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-4 shadow-sm">
           <h2 className="text-2xl font-black text-slate-900">Department Not Found</h2>
           <p className="text-slate-500 text-xs">The requested medical specialty could not be found.</p>
@@ -255,23 +255,25 @@ export const DepartmentDetailPage = () => {
               href="https://itd.oncquest.net/oncquest/design/onlinelab"
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 hover:text-[#018AAE] hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+              className="group flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-bold text-slate-700 hover:text-[#018AAE] hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
             >
               <FlaskConical className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#018AAE] transition-transform group-hover:scale-110 shrink-0" />
-              <span>Lab Result</span>
+              <span className="hidden xs:inline">Lab Result</span>
+              <span className="xs:hidden">Lab</span>
             </a>
 
             {/* 2. Emergency Trigger */}
             <a
               href="tel:7840089703"
-              className="group flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50/60 transition-colors cursor-pointer shrink-0"
+              className="group flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50/60 transition-colors cursor-pointer shrink-0"
             >
-              <span className="relative flex h-2 w-2 shrink-0">
+              <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-600"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-rose-600"></span>
               </span>
               <AlertCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-600 transition-transform group-hover:scale-110 shrink-0" />
-              <span>Emergency</span>
+              <span className="hidden xs:inline">Emergency</span>
+              <span className="xs:hidden">SOS</span>
             </a>
           </div>
         </div>
@@ -457,10 +459,10 @@ export const DepartmentDetailPage = () => {
                     <PhoneCall className="w-3.5 h-3.5 text-[#018AAE]" />
                     <span>HOSPITAL HELPDESK &amp; QUERIES</span>
                   </div>
-                  <div>
+                  <div className="px-1">
                     <a
                       href="tel:7982897603"
-                      className="text-xs sm:text-sm font-black text-slate-800 hover:text-[#018AAE] transition-colors"
+                      className="text-xs sm:text-sm font-black text-slate-800 hover:text-[#018AAE] transition-colors break-words inline-block"
                     >
                       7982897603 / 8423934205 / 6388554517
                     </a>

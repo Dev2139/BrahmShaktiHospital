@@ -75,7 +75,7 @@ export default function EventDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F4F8FA] py-12 px-4 sm:px-6">
+      <div className="min-h-screen bg-[#F4F8FA] py-12 px-4 sm:px-6 w-full max-w-full overflow-x-hidden min-w-0">
         <div className="max-w-7xl mx-auto space-y-8 animate-pulse">
           <div className="h-6 w-48 bg-slate-200 rounded-lg"></div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

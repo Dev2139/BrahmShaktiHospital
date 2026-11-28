@@ -76,7 +76,7 @@ export const DoctorProfilePage = () => {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] max-w-7xl mx-auto px-4 py-20 flex flex-col items-center justify-center space-y-3">
+      <div className="min-h-[60vh] max-w-7xl mx-auto px-4 py-20 flex flex-col items-center justify-center space-y-3 w-full max-w-full overflow-x-hidden min-w-0">
         <div className="w-10 h-10 border-4 border-[#018AAE] border-t-transparent rounded-full animate-spin"></div>
         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
           Loading Specialist Medical Profile...

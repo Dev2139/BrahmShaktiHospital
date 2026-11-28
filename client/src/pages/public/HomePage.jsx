@@ -9,6 +9,8 @@ import {
   Activity,
   HeartPulse,
   Droplets,
+  Droplet,
+  Pill,
   Building2,
   Stethoscope,
   ArrowRight,
@@ -2266,6 +2268,179 @@ export const HomePage = () => {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 5.3 Blood Bank & Pharmacy Showcase Section (Essential Care, Always Within Reach) */}
+      <section className="relative py-12 sm:py-16 lg:py-20 bg-gradient-to-b from-[#F4FBFD] via-[#E9F8FA] to-[#F0FBFC] overflow-hidden w-full max-w-full min-w-0">
+        {/* Ambient Medical Glowing Crosses in Background */}
+        <div className="absolute top-8 left-6 sm:left-12 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/40 border border-[#73E0EF]/40 backdrop-blur-xs flex items-center justify-center pointer-events-none opacity-60 hidden md:flex z-0">
+          <span className="text-[#018AAE]/60 font-black text-2xl">+</span>
+        </div>
+        <div className="absolute top-10 right-6 sm:right-12 w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white/40 border border-[#73E0EF]/40 backdrop-blur-xs flex items-center justify-center pointer-events-none opacity-60 hidden md:flex z-0">
+          <span className="text-[#018AAE]/60 font-black text-3xl">+</span>
+        </div>
+        <div className="absolute -bottom-8 right-1/4 w-72 h-72 bg-[#018AAE]/5 rounded-full blur-3xl pointer-events-none z-0" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+          {/* Header */}
+          <div className="text-center space-y-3 mb-10 sm:mb-14">
+            {/* Pill Badge */}
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#0DAFD5]/40 text-[#018AAE] text-xs font-bold shadow-2xs">
+              <span className="relative flex items-center justify-center w-4 h-4 text-rose-500">
+                <Droplet className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
+              </span>
+              <span className="text-slate-800 font-extrabold text-[11.5px] sm:text-xs">
+                Blood Bank &amp; Pharmacy
+              </span>
+            </div>
+
+            {/* Headline */}
+            <h2 className="text-2xl sm:text-4xl lg:text-[42px] font-serif font-black text-[#0B2545] tracking-tight leading-tight">
+              Essential Care, Always <span className="text-[#018AAE]">Within Reach</span>
+            </h2>
+
+            {/* Subheading */}
+            <p className="text-xs sm:text-sm md:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
+              From donating blood to getting your prescribed medicines &mdash; we are here to support your health journey.
+            </p>
+
+            {/* Soft Cyan Divider */}
+            <div className="w-16 h-1 bg-[#018AAE] rounded-full mx-auto mt-2" />
+          </div>
+
+          {/* 2-Column Responsive Cards Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch w-full max-w-full min-w-0">
+            
+            {/* CARD 1: BLOOD BANK */}
+            <div className="bg-white rounded-3xl sm:rounded-[32px] border border-slate-200/90 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col sm:flex-row relative group min-w-0">
+              {/* Image Container with Organic Cutout */}
+              <div className="sm:w-5/12 h-52 sm:h-auto min-h-[220px] relative overflow-hidden shrink-0 bg-slate-100">
+                <img
+                  src="/assets/images/blood_bank_card.jpg"
+                  alt="Donate Blood - Brahm Shakti Blood Bank"
+                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  onError={(e) => {
+                    e.target.src = 'https://images.unsplash.com/photo-1615461066841-6116e61058f4?auto=format&fit=crop&q=80&w=800';
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-transparent via-transparent to-white/10" />
+
+                {/* Overlapping Floating Icon Badge */}
+                <div className="absolute -bottom-4 right-6 sm:bottom-auto sm:-right-5 sm:top-1/2 sm:-translate-y-1/2 z-20">
+                  <div className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-white border-2 border-slate-100 shadow-lg flex items-center justify-center p-1">
+                    <div className="w-full h-full rounded-full bg-rose-50 flex items-center justify-center relative">
+                      <Droplet className="w-5 h-5 text-rose-500 fill-rose-500" />
+                      <span className="absolute inset-0 flex items-center justify-center text-white font-black text-[10px] leading-none select-none">
+                        +
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Body & Actions */}
+              <div className="sm:w-7/12 p-6 sm:p-7 sm:pl-8 flex flex-col justify-between flex-1 min-w-0 space-y-4">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-serif font-black text-[#0B2545]">
+                    Blood Bank
+                  </h3>
+                  <p className="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">
+                    Give the gift of life
+                  </p>
+                  <p className="text-xs sm:text-[13px] text-slate-600 mt-2 leading-relaxed">
+                    Donate blood or book a donation appointment. We also provide safe and quality blood for those in need.
+                  </p>
+                </div>
+
+                {/* Buttons */}
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  <Link
+                    to="/blood-bank"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Explore Blood Bank</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+
+                  <Link
+                    to="/blood-bank/request"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full border border-[#018AAE] text-[#018AAE] hover:bg-[#EBF8FA] text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Request Blood</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 2: PHARMACY */}
+            <div className="bg-white rounded-3xl sm:rounded-[32px] border border-slate-200/90 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col sm:flex-row relative group min-w-0">
+              {/* Image Container with Organic Cutout */}
+              <div className="sm:w-5/12 h-52 sm:h-auto min-h-[220px] relative overflow-hidden shrink-0 bg-slate-100">
+                <img
+                  src="https://res.cloudinary.com/urzka7oz/image/upload/v1795894450/WhatsApp_Image_2026-11-28_at_12.03.33_PM_1.jpg"
+                  alt="Brahm Shakti 24x7 In-House Pharmacy"
+                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  onError={(e) => {
+                    e.target.src = 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&q=80&w=800';
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-transparent via-transparent to-white/10" />
+
+                {/* Overlapping Floating Icon Badge */}
+                <div className="absolute -bottom-4 right-6 sm:bottom-auto sm:-right-5 sm:top-1/2 sm:-translate-y-1/2 z-20">
+                  <div className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-white border-2 border-slate-100 shadow-lg flex items-center justify-center p-1">
+                    <div className="w-full h-full rounded-full bg-[#EBF8FA] flex items-center justify-center">
+                      <Pill className="w-5 h-5 text-[#018AAE]" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Body & Actions */}
+              <div className="sm:w-7/12 p-6 sm:p-7 sm:pl-8 flex flex-col justify-between flex-1 min-w-0 space-y-4">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-serif font-black text-[#0B2545]">
+                    Pharmacy
+                  </h3>
+                  <p className="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">
+                    Your Prescriptions, Our Priority
+                  </p>
+                  <p className="text-xs sm:text-[13px] text-slate-600 mt-2 leading-relaxed">
+                    Upload your prescription and get genuine medicines, with care and convenience.
+                  </p>
+                </div>
+
+                {/* Buttons */}
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  <Link
+                    to="/pharmacy"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Explore Pharmacy</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+
+                  <Link
+                    to="/pharmacy"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full border border-[#018AAE] text-[#018AAE] hover:bg-[#EBF8FA] text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Explore Medicines</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* Bottom Curved Wave Accent */}
+        <div className="absolute bottom-0 left-0 right-0 h-10 pointer-events-none overflow-hidden opacity-30 z-0">
+          <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="w-full h-full">
+            <path d="M0,0 C320,100 680,20 1200,90 L1200,120 L0,120 Z" fill="#0DAFD5" />
+          </svg>
         </div>
       </section>
 

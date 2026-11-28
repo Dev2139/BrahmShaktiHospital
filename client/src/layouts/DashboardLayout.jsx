@@ -178,7 +178,7 @@ export const DashboardLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-medical-coolgray flex">
+    <div className="min-h-screen bg-medical-coolgray flex w-full max-w-full overflow-x-hidden min-w-0">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 bg-secondary text-white border-r border-secondary-light/20 shrink-0">
         {/* Brand Header */}

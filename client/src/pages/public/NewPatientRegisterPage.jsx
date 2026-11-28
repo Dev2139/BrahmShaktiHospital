@@ -358,67 +358,69 @@ export const NewPatientRegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen lg:max-h-screen bg-[#F0FBFC] text-slate-800 flex flex-col justify-between font-sans selection:bg-[#018AAE] selection:text-white relative overflow-y-auto lg:overflow-hidden">
+    <div className="min-h-screen lg:h-screen lg:max-h-screen bg-[#F0FBFC] text-slate-800 flex flex-col justify-between font-sans selection:bg-[#018AAE] selection:text-white relative overflow-y-auto lg:overflow-hidden w-full max-w-full overflow-x-hidden min-w-0">
       {/* Background Medical Wallpaper & Translucent Medical Waves matching reference image */}
-      <div
-        className="absolute inset-0 w-full h-full bg-cover bg-right-top bg-no-repeat pointer-events-none select-none opacity-20"
-        style={{
-          backgroundImage: 'url(/images/banners/medical-bg-doctor-shield.jpg)'
-        }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-white/70 via-transparent to-white/80 pointer-events-none" />
+      <div className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0">
+        <div
+          className="absolute inset-0 w-full h-full bg-cover bg-right-top bg-no-repeat pointer-events-none select-none opacity-20"
+          style={{
+            backgroundImage: 'url(/images/banners/medical-bg-doctor-shield.jpg)'
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/70 via-transparent to-white/80 pointer-events-none" />
 
-      {/* Top-Right Soft Wave Accent */}
-      <div className="absolute top-0 right-0 w-[500px] h-[300px] pointer-events-none select-none z-0">
-        <svg viewBox="0 0 500 300" className="w-full h-full" preserveAspectRatio="none">
-          <path
-            d="M100,0 C220,120 340,160 500,120 L500,0 Z"
-            fill="#CEF5FA"
-            fillOpacity="0.5"
-          />
-          <path
-            d="M200,0 C300,90 390,120 500,90 L500,0 Z"
-            fill="#0DAFD5"
-            fillOpacity="0.2"
-          />
-        </svg>
-      </div>
+        {/* Top-Right Soft Wave Accent */}
+        <div className="absolute top-0 right-0 w-[500px] h-[300px] pointer-events-none select-none z-0">
+          <svg viewBox="0 0 500 300" className="w-full h-full" preserveAspectRatio="none">
+            <path
+              d="M100,0 C220,120 340,160 500,120 L500,0 Z"
+              fill="#CEF5FA"
+              fillOpacity="0.5"
+            />
+            <path
+              d="M200,0 C300,90 390,120 500,90 L500,0 Z"
+              fill="#0DAFD5"
+              fillOpacity="0.2"
+            />
+          </svg>
+        </div>
 
-      {/* Bottom-Left Sweeping Cyan Wave */}
-      <div className="absolute -bottom-8 -left-8 w-[600px] h-[340px] pointer-events-none select-none z-0">
-        <svg viewBox="0 0 600 340" className="w-full h-full" preserveAspectRatio="none">
-          <path
-            d="M0,80 C180,140 280,240 420,300 C480,325 540,340 600,340 L0,340 Z"
-            fill="#CEF5FA"
-            fillOpacity="0.7"
-          />
-          <path
-            d="M0,140 C150,180 240,260 370,310 C430,330 500,340 560,340 L0,340 Z"
-            fill="#0DAFD5"
-            fillOpacity="0.3"
-          />
-          <path
-            d="M0,200 C120,230 190,290 310,330 C360,338 420,340 480,340 L0,340 Z"
-            fill="#018AAE"
-            fillOpacity="0.15"
-          />
-        </svg>
-      </div>
+        {/* Bottom-Left Sweeping Cyan Wave */}
+        <div className="absolute -bottom-8 -left-8 w-[600px] h-[340px] pointer-events-none select-none z-0">
+          <svg viewBox="0 0 600 340" className="w-full h-full" preserveAspectRatio="none">
+            <path
+              d="M0,80 C180,140 280,240 420,300 C480,325 540,340 600,340 L0,340 Z"
+              fill="#CEF5FA"
+              fillOpacity="0.7"
+            />
+            <path
+              d="M0,140 C150,180 240,260 370,310 C430,330 500,340 560,340 L0,340 Z"
+              fill="#0DAFD5"
+              fillOpacity="0.3"
+            />
+            <path
+              d="M0,200 C120,230 190,290 310,330 C360,338 420,340 480,340 L0,340 Z"
+              fill="#018AAE"
+              fillOpacity="0.15"
+            />
+          </svg>
+        </div>
 
-      {/* Bottom-Right Flowing Medical Wave */}
-      <div className="absolute bottom-0 right-0 w-[800px] h-[220px] pointer-events-none select-none z-0">
-        <svg viewBox="0 0 800 220" className="w-full h-full" preserveAspectRatio="none">
-          <path
-            d="M0,220 C180,180 320,120 520,140 C650,155 740,190 800,220 Z"
-            fill="#CEF5FA"
-            fillOpacity="0.55"
-          />
-          <path
-            d="M100,220 C260,195 380,145 560,165 C670,180 750,205 800,220 Z"
-            fill="#0DAFD5"
-            fillOpacity="0.25"
-          />
-        </svg>
+        {/* Bottom-Right Flowing Medical Wave */}
+        <div className="absolute bottom-0 right-0 w-[800px] h-[220px] pointer-events-none select-none z-0">
+          <svg viewBox="0 0 800 220" className="w-full h-full" preserveAspectRatio="none">
+            <path
+              d="M0,220 C180,180 320,120 520,140 C650,155 740,190 800,220 Z"
+              fill="#CEF5FA"
+              fillOpacity="0.55"
+            />
+            <path
+              d="M100,220 C260,195 380,145 560,165 C670,180 750,205 800,220 Z"
+              fill="#0DAFD5"
+              fillOpacity="0.25"
+            />
+          </svg>
+        </div>
       </div>
 
       {/* ----------------- 1. NAVBAR (COMPACT & CLEAN MATCH TO APPOINTMENT FLOW) ----------------- */}

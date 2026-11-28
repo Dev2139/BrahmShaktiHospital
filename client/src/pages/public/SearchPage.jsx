@@ -87,7 +87,7 @@ export const SearchPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-medical-coolgray">
+    <div className="min-h-screen bg-medical-coolgray w-full max-w-full overflow-x-hidden min-w-0">
       {/* Search Hero */}
       <div className="bg-secondary text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">

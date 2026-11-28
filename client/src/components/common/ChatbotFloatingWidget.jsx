@@ -123,27 +123,11 @@ export const ChatbotFloatingWidget = () => {
   // Auto-hide the expanded buttons back to the small edge arrow after 5 seconds of inactivity
   useEffect(() => {
     if (!isDocked && !isOpen) {
-      let timer = setTimeout(() => {
+      const timer = setTimeout(() => {
         setIsDocked(true);
       }, 5000);
 
-      const resetTimer = () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          setIsDocked(true);
-        }, 5000);
-      };
-
-      window.addEventListener('scroll', resetTimer, { passive: true });
-      window.addEventListener('touchstart', resetTimer, { passive: true });
-      window.addEventListener('mousemove', resetTimer, { passive: true });
-
-      return () => {
-        clearTimeout(timer);
-        window.removeEventListener('scroll', resetTimer);
-        window.removeEventListener('touchstart', resetTimer);
-        window.removeEventListener('mousemove', resetTimer);
-      };
+      return () => clearTimeout(timer);
     }
   }, [isDocked, isOpen]);
 
@@ -240,13 +224,13 @@ export const ChatbotFloatingWidget = () => {
     <>
       {/* 0. DOCKED / AUTO-HIDDEN TO SIDE - Little Arrow-Only Edge Tab (Contained & Zero Overflow) */}
       {isDocked && !isOpen && (
-        <div className="fixed bottom-24 right-0 z-50 pointer-events-auto animate-in fade-in duration-200 overflow-hidden">
+        <div className="fixed bottom-24 right-0 z-50 pointer-events-auto animate-in fade-in duration-200">
           <button
             onClick={() => setIsDocked(false)}
             type="button"
             aria-label="Show quick actions"
             title="Show quick actions"
-            className="w-5 sm:w-6 h-10 sm:h-11 rounded-l-xl bg-[#018AAE] hover:bg-[#007595] text-white flex items-center justify-center shadow-md border-t border-b border-l border-white/30 transition-colors cursor-pointer active:scale-95 group"
+            className="w-5 sm:w-6 h-10 sm:h-11 rounded-l-xl bg-[#018AAE] hover:bg-[#007595] text-white flex items-center justify-center shadow-[-2px_2px_8px_rgba(0,0,0,0.15)] border-t border-b border-l border-white/30 transition-colors cursor-pointer active:scale-95 group"
           >
             <ChevronLeft className="w-3.5 h-3.5 text-white group-hover:-translate-x-0.5 transition-transform" />
           </button>
@@ -298,15 +282,15 @@ export const ChatbotFloatingWidget = () => {
             type="button"
             aria-label={isOpen ? "Close Assistant" : "Chat with BSH Assistant"}
             title={isOpen ? "Close Assistant" : "Chat with BSH Assistant"}
-            className={`pointer-events-auto relative w-11 h-11 sm:w-13 sm:h-13 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer border ${
+            className={`pointer-events-auto relative w-11 h-11 sm:w-13 sm:h-13 rounded-full shadow-xl flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer border overflow-hidden ${
               isOpen
                 ? 'bg-[#0B2545] text-white border-slate-700'
-                : 'bg-gradient-to-tr from-[#0B2545] via-[#103b6e] to-[#006699] text-white border-white/20 hover:scale-110'
+                : 'bg-gradient-to-tr from-[#0B2545] via-[#103b6e] to-[#006699] text-white border-white/20 hover:scale-105'
             }`}
           >
-            {/* Subtle Animated Glow Effect */}
+            {/* Contained Animated Glow Effect */}
             {!isOpen && (
-              <span className="absolute -inset-1 rounded-full bg-sky-400 opacity-30 blur-xs animate-pulse pointer-events-none" />
+              <span className="absolute inset-0 rounded-full bg-sky-400 opacity-25 animate-pulse pointer-events-none" />
             )}
 
             {isOpen ? (
@@ -326,7 +310,7 @@ export const ChatbotFloatingWidget = () => {
         <div
           role="dialog"
           aria-modal="true"
-          className="pointer-events-auto fixed bottom-16 sm:bottom-24 right-2 sm:right-6 w-[96vw] sm:w-[400px] h-[520px] max-h-[78vh] bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-5 duration-300"
+          className="pointer-events-auto fixed bottom-16 sm:bottom-24 right-3 sm:right-6 w-[calc(100vw-1.5rem)] sm:w-[400px] max-w-[400px] h-[520px] max-h-[78vh] bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden z-50 animate-in fade-in slide-in-from-bottom-5 duration-300"
         >
           {/* Header */}
           <div className="bg-gradient-to-r from-[#0B2545] via-[#123661] to-[#006699] p-4 text-white flex items-center justify-between shadow-md">

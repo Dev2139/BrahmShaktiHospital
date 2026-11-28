@@ -76,7 +76,7 @@ export const BloodDonatePage = () => {
 
   if (result) {
     return (
-      <div className="min-h-screen bg-[#F0FBFC] space-y-10 pb-20">
+      <div className="min-h-screen bg-[#F0FBFC] space-y-10 pb-20 w-full max-w-full overflow-x-hidden min-w-0">
         <section className="max-w-3xl mx-auto px-4 pt-16">
           <div className="bg-white rounded-3xl border border-medical-border shadow-soft p-8 sm:p-12 space-y-5 text-center">
             <div className="w-16 h-16 rounded-full bg-green-100 text-status-success flex items-center justify-center mx-auto">
