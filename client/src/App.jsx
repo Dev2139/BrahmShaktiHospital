@@ -23,6 +23,7 @@ import BloodBankPage from './pages/public/BloodBankPage';
 import BloodAvailabilityPage from './pages/public/BloodAvailabilityPage';
 import BloodDonatePage from './pages/public/BloodDonatePage';
 import BloodRequestPage from './pages/public/BloodRequestPage';
+import BloodTrackPage from './pages/public/BloodTrackPage';
 import BloodEligibilityPage from './pages/public/BloodEligibilityPage';
 import BloodFaqPage from './pages/public/BloodFaqPage';
 import PharmacyPage from './pages/public/PharmacyPage';
@@ -106,6 +107,8 @@ export default function App() {
           <Route path="/blood-bank/availability" element={<BloodAvailabilityPage />} />
           <Route path="/blood-bank/donate" element={<BloodDonatePage />} />
           <Route path="/blood-bank/request" element={<BloodRequestPage />} />
+          <Route path="/blood-bank/track" element={<BloodTrackPage />} />
+          <Route path="/blood-bank/track-status" element={<BloodTrackPage />} />
           <Route path="/blood-bank/eligibility" element={<BloodEligibilityPage />} />
           <Route path="/blood-bank/faq" element={<BloodFaqPage />} />
           <Route path="/pharmacy" element={<PharmacyPage />} />

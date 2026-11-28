@@ -243,14 +243,13 @@ export const BloodBankPage = () => {
             </div>
 
             <div className="pt-6 w-full">
-              <button
-                type="button"
-                onClick={() => setTrackingModalOpen(true)}
+              <Link
+                to="/blood-bank/track"
                 className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-sm font-bold shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 <span>Track Status</span>
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </Link>
             </div>
           </div>
 
