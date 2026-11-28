@@ -885,7 +885,6 @@ export const HomePage = () => {
   const [internationalModalOpen, setInternationalModalOpen] = useState(false);
   const [selectedDisciplineTab, setSelectedDisciplineTab] = useState('all');
   const [activeDeptId, setActiveDeptId] = useState('medicine');
-  const homeDeptScrollRef = React.useRef(null);
 
   // Hero banner slider state & auto-play
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
@@ -1607,10 +1606,10 @@ export const HomePage = () => {
         </div>
       </section>
 
-      <div className="space-y-6 sm:space-y-8 lg:space-y-10 overflow-x-hidden w-full max-w-full min-w-0">
+      <div className="space-y-3 sm:space-y-5 lg:space-y-6 overflow-x-hidden w-full max-w-full min-w-0">
 
       {/* 2. Our Doctor Team - Seamlessly Blended with #F0FBFC Background */}
-      <section className="bg-[#F0FBFC] pt-2 pb-10 sm:pb-14 border-b-0 overflow-hidden w-full max-w-full">
+      <section className="bg-[#F0FBFC] pt-1 pb-4 sm:pb-6 border-b-0 overflow-hidden w-full max-w-full">
         <div className="max-w-7xl mx-auto px-4">
           
           {/* Section Header: Centered on Mobile, Row on Desktop */}
@@ -1828,7 +1827,7 @@ export const HomePage = () => {
 
       {/* 3. Our Departments Section (with Provided Medical Texture & Image 2 Horizontal Selector) */}
       <section
-        className="relative max-w-7xl mx-auto px-4 py-6 sm:py-10 overflow-hidden rounded-3xl border border-teal-100/80 shadow-xs my-4 bg-cover bg-center bg-no-repeat w-full max-w-full min-w-0"
+        className="relative max-w-7xl mx-auto px-4 py-4 sm:py-6 overflow-hidden rounded-3xl border border-teal-100/80 shadow-xs my-1 sm:my-2 bg-cover bg-center bg-no-repeat w-full max-w-full min-w-0"
         style={{
           backgroundImage: `linear-gradient(135deg, rgba(240, 251, 252, 0.94) 0%, rgba(235, 248, 250, 0.88) 50%, rgba(240, 251, 252, 0.94) 100%), url('/assets/images/medical_bg_2.jpg')`
         }}
@@ -1872,75 +1871,6 @@ export const HomePage = () => {
             <span>Explore all {departments.length || 9}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
-        </div>
-
-        {/* Horizontal Department Selector Strip (Matches Image 2) */}
-        <div className="relative z-10 bg-white/90 backdrop-blur-xs rounded-2xl border border-slate-200/90 shadow-2xs p-2 sm:p-2.5 mb-6 w-full max-w-full min-w-0 overflow-hidden">
-          <div className="flex items-center gap-2 w-full max-w-full min-w-0">
-            {/* Scroll Left Button (<) */}
-            <button
-              type="button"
-              onClick={() => {
-                if (homeDeptScrollRef.current) homeDeptScrollRef.current.scrollBy({ left: -260, behavior: 'smooth' });
-              }}
-              aria-label="Scroll departments left"
-              className="w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-slate-50 hover:bg-[#EBF8FA] border border-slate-200/90 text-slate-600 hover:text-[#018AAE] flex items-center justify-center shrink-0 shadow-2xs transition-all cursor-pointer active:scale-95"
-            >
-              <ChevronLeft className="w-4 h-4 text-slate-700" />
-            </button>
-
-            {/* Horizontally Scrollable Department Cards */}
-            <div
-              ref={homeDeptScrollRef}
-              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar scroll-smooth py-1 flex-1 min-w-0"
-            >
-              {departments.slice(0, 9).map((dept) => {
-                const isSelected = dept.id === activeDeptId;
-                const IconComp = DEPT_ICON_MAP[dept.id] || Stethoscope;
-                const shortName = DEPT_SHORT_NAME_MAP[dept.id] || dept.name;
-
-                return (
-                  <button
-                    key={dept.id}
-                    type="button"
-                    onClick={() => setActiveDeptId(dept.id)}
-                    className={`flex flex-col items-center justify-center px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl transition-all text-center min-w-[115px] sm:min-w-[130px] max-w-[145px] shrink-0 cursor-pointer group ${
-                      isSelected
-                        ? 'bg-[#018AAE] text-white shadow-md shadow-[#018AAE]/25 scale-[1.02]'
-                        : 'bg-white hover:bg-[#F0FBFC] border border-slate-200/90 text-slate-700 hover:text-[#018AAE] hover:border-[#0DAFD5]'
-                    }`}
-                  >
-                    <div
-                      className={`w-7 sm:w-8 h-7 sm:h-8 rounded-xl flex items-center justify-center mb-1 transition-colors ${
-                        isSelected ? 'text-white' : 'text-[#018AAE] group-hover:text-[#0DAFD5]'
-                      }`}
-                    >
-                      <IconComp className="w-4 sm:w-5 h-4 sm:h-5" />
-                    </div>
-                    <span
-                      className={`text-[11px] sm:text-xs font-black leading-tight line-clamp-2 ${
-                        isSelected ? 'text-white' : 'text-slate-800 group-hover:text-[#018AAE]'
-                      }`}
-                    >
-                      {shortName}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Scroll Right Button (>) */}
-            <button
-              type="button"
-              onClick={() => {
-                if (homeDeptScrollRef.current) homeDeptScrollRef.current.scrollBy({ left: 260, behavior: 'smooth' });
-              }}
-              aria-label="Scroll departments right"
-              className="w-8 sm:w-9 h-8 sm:h-9 rounded-xl bg-slate-50 hover:bg-[#EBF8FA] border border-slate-200/90 text-slate-600 hover:text-[#018AAE] flex items-center justify-center shrink-0 shadow-2xs transition-all cursor-pointer active:scale-95"
-            >
-              <ChevronRight className="w-4 h-4 text-slate-700" />
-            </button>
-          </div>
         </div>
 
         {/* Main Content: Responsive layout */}
@@ -2272,7 +2202,7 @@ export const HomePage = () => {
       </section>
 
       {/* 5.3 Blood Bank & Pharmacy Showcase Section (Essential Care, Always Within Reach) */}
-      <section className="relative py-12 sm:py-16 lg:py-20 bg-gradient-to-b from-[#F4FBFD] via-[#E9F8FA] to-[#F0FBFC] overflow-hidden w-full max-w-full min-w-0">
+      <section className="relative py-6 sm:py-8 lg:py-10 bg-gradient-to-b from-[#F4FBFD] via-[#E9F8FA] to-[#F0FBFC] overflow-hidden w-full max-w-full min-w-0">
         {/* Ambient Medical Glowing Crosses in Background */}
         <div className="absolute top-8 left-6 sm:left-12 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/40 border border-[#73E0EF]/40 backdrop-blur-xs flex items-center justify-center pointer-events-none opacity-60 hidden md:flex z-0">
           <span className="text-[#018AAE]/60 font-black text-2xl">+</span>
@@ -2284,7 +2214,7 @@ export const HomePage = () => {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
           {/* Header */}
-          <div className="text-center space-y-3 mb-10 sm:mb-14">
+          <div className="text-center space-y-2 mb-6 sm:mb-8">
             {/* Pill Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#0DAFD5]/40 text-[#018AAE] text-xs font-bold shadow-2xs">
               <span className="relative flex items-center justify-center w-4 h-4 text-rose-500">
@@ -2445,10 +2375,10 @@ export const HomePage = () => {
       </section>
 
       {/* 5.5 Unified Hospital Showcase (Events / Location & Directions / Facilities) */}
-      <section id="showcase-section" className="py-8 sm:py-10 bg-[#F0FBFC]">
+      <section id="showcase-section" className="py-5 sm:py-7 bg-[#F0FBFC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           {/* Header & Segmented Switcher Controls */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4 sm:mb-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-3 sm:mb-4">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0FBFC] text-[#018AAE] text-xs font-bold uppercase tracking-wider mb-2">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -2819,8 +2749,8 @@ export const HomePage = () => {
       </section>
 
       {/* 6. Patient Testimonials & Trust - Auto-scrolling Continuous Marquee (Matches Landing Page BG) */}
-      <section className="py-6 sm:py-10 overflow-hidden relative">
-        <div className="max-w-7xl mx-auto px-4 mb-4 sm:mb-6 text-center">
+      <section className="py-4 sm:py-6 overflow-hidden relative">
+        <div className="max-w-7xl mx-auto px-4 mb-3 sm:mb-4 text-center">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#018AAE] mb-2">
             <Star className="w-4 h-4 fill-[#018AAE]" />
             <span>Real Patient Feedback & Stories</span>
@@ -3056,7 +2986,7 @@ export const HomePage = () => {
       {/* 7. Redesigned Hospital Announcements & Public Circulars (Master-Detail Bento Grid) */}
       <section id="news-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="mb-6 space-y-1.5">
+        <div className="mb-3.5 space-y-1">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[#F0FBFC] text-[#018AAE] flex items-center justify-center border border-[#B6EEF6]/80 shrink-0">
               <Megaphone className="w-4 h-4 text-[#018AAE]" />
@@ -3298,7 +3228,7 @@ export const HomePage = () => {
 
       {/* 8. Campus Moments (Photo Gallery Section - 3D Cover Flow Carousel) */}
       <section className="max-w-7xl mx-auto px-4 overflow-hidden">
-        <div className="text-center max-w-2xl mx-auto mb-8">
+        <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
           <h2 className="text-2xl sm:text-3xl font-bold text-[#0B2545] tracking-tight">
             Campus Moments
           </h2>
@@ -3695,7 +3625,7 @@ export const HomePage = () => {
 
       {/* 9. Frequently Asked Questions Section */}
       <section className="max-w-7xl mx-auto px-4">
-        <h2 className="text-2xl sm:text-3xl font-bold text-[#018AAE] text-center mb-8 tracking-tight">
+        <h2 className="text-2xl sm:text-3xl font-bold text-[#018AAE] text-center mb-4 sm:mb-6 tracking-tight">
           Frequently Asked Questions
         </h2>
 
