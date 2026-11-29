@@ -48,7 +48,7 @@ export const Navbar = () => {
     if (menuTimeoutRef.current) clearTimeout(menuTimeoutRef.current);
     menuTimeoutRef.current = setTimeout(() => {
       setOpenMenu(null);
-    }, 150);
+    }, 250);
   };
 
   const toggleMobileDropdown = (name) => {
@@ -148,9 +148,9 @@ export const Navbar = () => {
   const appointmentTarget = '/bookappointment';
 
   return (
-    <header ref={navRef} className="sticky top-0 z-50 w-full bg-white shadow-md transition-shadow">
+    <header ref={navRef} className="sticky top-0 z-[100] w-full bg-white shadow-md transition-shadow">
       {/* Main White Navbar */}
-      <nav className="bg-medical-white px-3 sm:px-6 py-2.5 sm:py-3 border-b border-medical-border/60 w-full max-w-full overflow-hidden">
+      <nav className="bg-medical-white px-3 sm:px-6 py-2.5 sm:py-3 border-b border-medical-border/60 w-full relative z-[100]">
         <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 sm:gap-4 w-full">
           {/* Left: Hospital Logo (Wider and prominent) */}
           <div className="flex items-center justify-start min-w-0">
@@ -196,47 +196,53 @@ export const Navbar = () => {
                   {isOpen && (
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-72 bg-white rounded-2xl shadow-elevated border border-medical-border py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+                      className="absolute top-full left-1/2 -translate-x-1/2 pt-2 z-[110]"
                     >
-                      {menu.items.map((item) => {
-                        const Icon = item.icon;
-                        if (item.isExternal || item.path?.startsWith('http')) {
-                          return (
-                            <a
-                              key={item.label + item.path}
-                              href={item.path}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={() => setOpenMenu(null)}
-                              className="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary hover:bg-primary-50 hover:text-primary transition-colors"
-                            >
-                              <div className="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center shrink-0">
-                                <Icon className="w-4 h-4 text-primary" />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="font-bold leading-tight truncate">{item.label}</div>
-                                <div className="text-[11px] text-medical-muted truncate">{item.sub}</div>
-                              </div>
-                            </a>
-                          );
-                        }
-                        return (
-                          <Link
-                            key={item.label + item.path}
-                            to={item.path}
-                            onClick={() => setOpenMenu(null)}
-                            className="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary hover:bg-primary-50 hover:text-primary transition-colors"
-                          >
-                            <div className="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center shrink-0">
-                              <Icon className="w-4 h-4 text-primary" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="font-bold leading-tight truncate">{item.label}</div>
-                              <div className="text-[11px] text-medical-muted truncate">{item.sub}</div>
-                            </div>
-                          </Link>
-                        );
-                      })}
+                      <div className="w-72 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2.5 animate-in fade-in slide-in-from-top-2 duration-150 relative">
+                        {/* Top Centered Arrow Pointer */}
+                        <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white rotate-45 border-t border-l border-slate-200/90" />
+                        <div className="relative z-10 divide-y divide-slate-100/60">
+                          {menu.items.map((item) => {
+                            const Icon = item.icon;
+                            if (item.isExternal || item.path?.startsWith('http')) {
+                              return (
+                                <a
+                                  key={item.label + item.path}
+                                  href={item.path}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => setOpenMenu(null)}
+                                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary hover:bg-[#F0FBFC] hover:text-[#018AAE] transition-colors"
+                                >
+                                  <div className="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center shrink-0">
+                                    <Icon className="w-4 h-4 text-[#018AAE]" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="font-bold leading-tight truncate text-slate-800">{item.label}</div>
+                                    <div className="text-[11px] text-slate-500 truncate">{item.sub}</div>
+                                  </div>
+                                </a>
+                              );
+                            }
+                            return (
+                              <Link
+                                key={item.label + item.path}
+                                to={item.path}
+                                onClick={() => setOpenMenu(null)}
+                                className="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary hover:bg-[#F0FBFC] hover:text-[#018AAE] transition-colors"
+                              >
+                                <div className="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center shrink-0">
+                                  <Icon className="w-4 h-4 text-[#018AAE]" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="font-bold leading-tight truncate text-slate-800">{item.label}</div>
+                                  <div className="text-[11px] text-slate-500 truncate">{item.sub}</div>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -273,29 +279,31 @@ export const Navbar = () => {
                   {isOpen && (
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+                      className="absolute top-full left-1/2 -translate-x-1/2 pt-2 z-[110]"
                     >
-                      {/* Top Centered Arrow Pointer (Matching Reference) */}
-                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-white rotate-45 border-t border-l border-slate-200/90" />
+                      <div className="w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/90 py-2.5 animate-in fade-in slide-in-from-top-2 duration-150 relative">
+                        {/* Top Centered Arrow Pointer (Matching Reference) */}
+                        <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white rotate-45 border-t border-l border-slate-200/90" />
 
-                      <div className="divide-y divide-slate-100/90 relative z-10">
-                        {menu.items.map((item) => {
-                          const isItemActive = location.pathname === item.path;
-                          return (
-                            <Link
-                              key={item.label + item.path}
-                              to={item.path}
-                              onClick={() => setOpenMenu(null)}
-                              className={`block px-5 py-3 text-[13.5px] font-semibold transition-colors duration-150 ${
-                                isItemActive
-                                  ? 'text-[#018AAE] bg-[#F0FBFC] font-bold'
-                                  : 'text-slate-800 hover:text-[#018AAE] hover:bg-[#F0FBFC]'
-                              }`}
-                            >
-                              {item.label}
-                            </Link>
-                          );
-                        })}
+                        <div className="divide-y divide-slate-100/90 relative z-10">
+                          {menu.items.map((item) => {
+                            const isItemActive = location.pathname === item.path;
+                            return (
+                              <Link
+                                key={item.label + item.path}
+                                to={item.path}
+                                onClick={() => setOpenMenu(null)}
+                                className={`block px-5 py-3 text-[13.5px] font-semibold transition-colors duration-150 ${
+                                  isItemActive
+                                    ? 'text-[#018AAE] bg-[#F0FBFC] font-bold'
+                                    : 'text-slate-800 hover:text-[#018AAE] hover:bg-[#F0FBFC]'
+                                }`}
+                              >
+                                {item.label}
+                              </Link>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -342,75 +350,77 @@ export const Navbar = () => {
               {quickSearchModalOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-full left-1/2 -translate-x-1/2 mt-2.5 w-80 sm:w-[350px] bg-white rounded-3xl shadow-2xl border border-slate-200/90 p-6 sm:p-7 z-50 text-left animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute top-full left-1/2 -translate-x-1/2 pt-2 z-[110]"
                 >
-                  {/* Pointer triangle */}
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-white rotate-45 border-t border-l border-slate-200" />
+                  <div className="w-80 sm:w-[350px] bg-white rounded-3xl shadow-2xl border border-slate-200/90 p-6 sm:p-7 text-left animate-in fade-in zoom-in-95 duration-150 relative">
+                    {/* Pointer triangle */}
+                    <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white rotate-45 border-t border-l border-slate-200" />
 
-                  {/* Circular Teal Close Button */}
-                  <button
-                    type="button"
-                    aria-label="Close"
-                    onClick={() => setQuickSearchModalOpen(false)}
-                    className="absolute -top-3.5 -right-3.5 w-8 h-8 rounded-full bg-[#018AAE] hover:bg-[#075954] text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 cursor-pointer z-20"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-
-                  <h3 className="text-lg font-bold text-slate-900 text-center mb-5 tracking-tight">
-                    Quick Search
-                  </h3>
-
-                  <form onSubmit={handleQuickSearchSubmit} className="space-y-4">
-                    {/* Department Dropdown */}
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                        Department
-                      </label>
-                      <select
-                        value={searchDept}
-                        onChange={(e) => {
-                          setSearchDept(e.target.value);
-                          setSearchDoctor('');
-                        }}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] cursor-pointer"
-                      >
-                        <option value="">Select Department</option>
-                        {departmentsData.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Doctor Dropdown */}
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                        Doctor
-                      </label>
-                      <select
-                        value={searchDoctor}
-                        onChange={(e) => setSearchDoctor(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] cursor-pointer"
-                      >
-                        <option value="">Select Doctor</option>
-                        {filteredDoctors.map((doc) => (
-                          <option key={doc.id} value={doc.name}>
-                            {doc.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Orange Search Button */}
+                    {/* Circular Teal Close Button */}
                     <button
-                      type="submit"
-                      className="w-full mt-5 py-3 rounded-xl bg-[#E06D2D] hover:bg-[#C95B1F] text-white font-bold text-sm shadow-md transition-all cursor-pointer hover:shadow-lg active:scale-[0.98]"
+                      type="button"
+                      aria-label="Close"
+                      onClick={() => setQuickSearchModalOpen(false)}
+                      className="absolute -top-3.5 -right-3.5 w-8 h-8 rounded-full bg-[#018AAE] hover:bg-[#075954] text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 cursor-pointer z-20"
                     >
-                      Search
+                      <X className="w-4 h-4" />
                     </button>
-                  </form>
+
+                    <h3 className="text-lg font-bold text-slate-900 text-center mb-5 tracking-tight">
+                      Quick Search
+                    </h3>
+
+                    <form onSubmit={handleQuickSearchSubmit} className="space-y-4">
+                      {/* Department Dropdown */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                          Department
+                        </label>
+                        <select
+                          value={searchDept}
+                          onChange={(e) => {
+                            setSearchDept(e.target.value);
+                            setSearchDoctor('');
+                          }}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] cursor-pointer"
+                        >
+                          <option value="">Select Department</option>
+                          {departmentsData.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Doctor Dropdown */}
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                          Doctor
+                        </label>
+                        <select
+                          value={searchDoctor}
+                          onChange={(e) => setSearchDoctor(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-800 bg-white focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] cursor-pointer"
+                        >
+                          <option value="">Select Doctor</option>
+                          {filteredDoctors.map((doc) => (
+                            <option key={doc.id} value={doc.name}>
+                              {doc.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Orange Search Button */}
+                      <button
+                        type="submit"
+                        className="w-full mt-5 py-3 rounded-xl bg-[#E06D2D] hover:bg-[#C95B1F] text-white font-bold text-sm shadow-md transition-all cursor-pointer hover:shadow-lg active:scale-[0.98]"
+                      >
+                        Search
+                      </button>
+                    </form>
+                  </div>
                 </div>
               )}
             </div>
@@ -816,22 +826,23 @@ export const Navbar = () => {
               {emergencyModalOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-full right-0 mt-3 w-80 sm:w-[350px] bg-white rounded-3xl shadow-2xl border border-slate-200/90 p-6 sm:p-7 z-50 text-left animate-in fade-in zoom-in-95 duration-150"
+                  className="absolute top-full right-0 pt-2 z-[110]"
                 >
-                  {/* Pointer triangle */}
-                  <div className="absolute -top-2 right-8 w-4 h-4 bg-white rotate-45 border-t border-l border-slate-200" />
+                  <div className="w-80 sm:w-[350px] bg-white rounded-3xl shadow-2xl border border-slate-200/90 p-6 sm:p-7 text-left animate-in fade-in zoom-in-95 duration-150 relative">
+                    {/* Pointer triangle */}
+                    <div className="absolute -top-1.5 right-8 w-3.5 h-3.5 bg-white rotate-45 border-t border-l border-slate-200" />
 
-                  {/* Circular Teal Close Button */}
-                  <button
-                    type="button"
-                    aria-label="Close"
-                    onClick={() => setEmergencyModalOpen(false)}
-                    className="absolute -top-3.5 -right-3.5 w-8 h-8 rounded-full bg-[#018AAE] hover:bg-[#075954] text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 cursor-pointer z-20"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                    {/* Circular Teal Close Button */}
+                    <button
+                      type="button"
+                      aria-label="Close"
+                      onClick={() => setEmergencyModalOpen(false)}
+                      className="absolute -top-3.5 -right-3.5 w-8 h-8 rounded-full bg-[#018AAE] hover:bg-[#075954] text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 cursor-pointer z-20"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
 
-                  <div className="space-y-6 pt-1">
+                    <div className="space-y-6 pt-1">
                     {/* 24/7 Helpline */}
                     <div>
                       <h4 className="text-lg font-bold text-[#018AAE] mb-2 tracking-wide flex items-center gap-2">
@@ -871,7 +882,8 @@ export const Navbar = () => {
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
+            )}
             </div>
           </div>
         </div>
