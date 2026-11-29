@@ -1610,7 +1610,7 @@ export const HomePage = () => {
 
       {/* 2. Our Doctor Team - Seamlessly Blended with #F0FBFC Background */}
       <section className="bg-[#F0FBFC] pt-1 pb-4 sm:pb-6 border-b-0 overflow-hidden w-full max-w-full">
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Section Header: Centered on Mobile, Row on Desktop */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-4 sm:mb-6">
@@ -1826,12 +1826,14 @@ export const HomePage = () => {
       </section>
 
       {/* 3. Our Departments Section (with Provided Medical Texture & Image 2 Horizontal Selector) */}
-      <section
-        className="relative max-w-7xl mx-auto px-4 py-4 sm:py-6 overflow-hidden rounded-3xl border border-teal-100/80 shadow-xs my-1 sm:my-2 bg-cover bg-center bg-no-repeat w-full max-w-full min-w-0"
-        style={{
-          backgroundImage: `linear-gradient(135deg, rgba(240, 251, 252, 0.94) 0%, rgba(235, 248, 250, 0.88) 50%, rgba(240, 251, 252, 0.94) 100%), url('/assets/images/medical_bg_2.jpg')`
-        }}
-      >
+      <section className="bg-[#F0FBFC] pt-1 pb-4 sm:pb-6 border-b-0 overflow-hidden w-full max-w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div
+            className="relative overflow-hidden rounded-3xl border border-teal-100/80 shadow-xs p-5 sm:p-7 lg:p-8 bg-cover bg-center bg-no-repeat w-full"
+            style={{
+              backgroundImage: `linear-gradient(135deg, rgba(240, 251, 252, 0.94) 0%, rgba(235, 248, 250, 0.88) 50%, rgba(240, 251, 252, 0.94) 100%), url('/assets/images/medical_bg_2.jpg')`
+            }}
+          >
         
         {/* Ambient Medical Cyan Waves in Background (Strictly clipped) */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0">
@@ -2137,12 +2139,14 @@ export const HomePage = () => {
           );
         })()}
 
+          </div>
+        </div>
       </section>
 
 
 
       {/* 5. Why Choose Brahm Shakti Hospital */}
-      <section className="max-w-7xl mx-auto px-4">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#0B2545] tracking-tight">
