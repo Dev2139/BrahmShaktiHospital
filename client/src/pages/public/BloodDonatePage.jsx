@@ -732,11 +732,11 @@ export const BloodDonatePage = () => {
                   </label>
                 </div>
 
-                {/* Bottom Action Row: Back + Continue to Mobile Verification */}
-                <div className="pt-1 flex items-center justify-between gap-3">
+                {/* Bottom Action Row: Back + Continue to Email Verification */}
+                <div className="pt-1 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
                   <Link
                     to="/blood-bank"
-                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-slate-300 hover:border-[#018AAE] text-slate-700 hover:text-[#018AAE] text-xs font-bold transition-colors bg-white"
+                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full border border-slate-300 hover:border-[#018AAE] text-slate-700 hover:text-[#018AAE] text-xs font-bold transition-colors bg-white"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Back</span>
@@ -744,10 +744,10 @@ export const BloodDonatePage = () => {
 
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#018AAE]/20 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-2 px-5 sm:px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#018AAE]/20 transition-all active:scale-95 cursor-pointer"
                   >
-                    <span>Continue to Mobile Verification</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <span>Continue to Email Verification</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
                 </div>
 

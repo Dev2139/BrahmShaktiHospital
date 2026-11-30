@@ -9,7 +9,7 @@ export default defineConfig({
     host: true,
     proxy: {
       '/api': {
-        target: 'https://brahm-shakti-hospital.vercel.app',
+        target: 'http://localhost:5000',
         changeOrigin: true
       }
     }

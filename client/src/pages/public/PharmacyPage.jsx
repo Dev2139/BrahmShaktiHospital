@@ -1,368 +1,1607 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Pill,
   Search,
-  Filter,
   ShieldCheck,
-  AlertCircle,
-  CheckCircle2,
-  ShoppingCart,
   Clock,
-  Sparkles,
-  PhoneCall,
-  FileCheck
+  HeartHandshake,
+  Headphones,
+  ArrowRight,
+  ArrowLeft,
+  ShoppingCart,
+  Upload,
+  CheckCircle2,
+  Loader2,
+  Pill,
+  Filter,
+  Minus,
+  Plus,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  User,
+  Send,
+  MapPin,
+  FileText,
+  Truck,
+  Check,
+  KeyRound
 } from 'lucide-react';
 import api from '../../services/api';
+import { submitEnquiry } from '../../lib/api';
 import toast from 'react-hot-toast';
 
-export const PharmacyPage = () => {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('all');
-  const [sortBy, setSortBy] = useState('name');
-  const [sortOrder, setSortOrder] = useState('asc');
+const FALLBACK_MEDICINES = [
+  {
+    _id: 'med-1',
+    name: 'Paracetamol 500mg',
+    genericName: 'Used for fever, headache and mild pain.',
+    category: 'Pain Relief',
+    price: 35,
+    stock: 120,
+    color: 'from-sky-50 to-blue-100 text-sky-700'
+  },
+  {
+    _id: 'med-2',
+    name: 'Amoxicillin 500mg',
+    genericName: 'Used for bacterial infections.',
+    category: 'Antibiotics',
+    price: 95,
+    stock: 80,
+    color: 'from-blue-50 to-indigo-100 text-blue-700'
+  },
+  {
+    _id: 'med-3',
+    name: 'Vitamin D3 1000 IU',
+    genericName: 'For strong bones and immunity.',
+    category: 'Vitamins & Supplements',
+    price: 180,
+    stock: 65,
+    color: 'from-amber-50 to-orange-100 text-amber-700'
+  },
+  {
+    _id: 'med-4',
+    name: 'Ibuprofen 400mg',
+    genericName: 'Reduces pain, inflammation & fever.',
+    category: 'Pain Relief',
+    price: 45,
+    stock: 90,
+    color: 'from-orange-50 to-rose-100 text-orange-700'
+  },
+  {
+    _id: 'med-5',
+    name: 'Metformin 500mg',
+    genericName: 'For managing blood sugar.',
+    category: 'Diabetes Care',
+    price: 60,
+    stock: 110,
+    color: 'from-cyan-50 to-sky-100 text-cyan-700'
+  },
+  {
+    _id: 'med-6',
+    name: 'Cetirizine 10mg',
+    genericName: 'For allergies and hay fever.',
+    category: 'Others',
+    price: 30,
+    stock: 140,
+    color: 'from-purple-50 to-fuchsia-100 text-purple-700'
+  },
+  {
+    _id: 'med-7',
+    name: 'Azithromycin 500mg',
+    genericName: 'Broad-spectrum antibiotic tablets.',
+    category: 'Antibiotics',
+    price: 118,
+    stock: 55,
+    color: 'from-indigo-50 to-blue-100 text-indigo-700'
+  },
+  {
+    _id: 'med-8',
+    name: 'Pantoprazole 40mg',
+    genericName: 'For acidity, GERD and gastric relief.',
+    category: 'Others',
+    price: 75,
+    stock: 95,
+    color: 'from-teal-50 to-emerald-100 text-teal-700'
+  },
+  {
+    _id: 'med-9',
+    name: 'Atorvastatin 10mg',
+    genericName: 'Supports healthy cholesterol levels.',
+    category: 'Others',
+    price: 88,
+    stock: 70,
+    color: 'from-sky-50 to-cyan-100 text-sky-700'
+  },
+  {
+    _id: 'med-10',
+    name: 'Calcium + Vitamin D3',
+    genericName: 'Daily bone & joint strength supplement.',
+    category: 'Vitamins & Supplements',
+    price: 165,
+    stock: 48,
+    color: 'from-amber-50 to-yellow-100 text-amber-700'
+  },
+  {
+    _id: 'med-11',
+    name: 'Glimepiride 2mg',
+    genericName: 'Oral medication for Type-2 diabetes.',
+    category: 'Diabetes Care',
+    price: 92,
+    stock: 60,
+    color: 'from-emerald-50 to-teal-100 text-emerald-700'
+  },
+  {
+    _id: 'med-12',
+    name: 'Diclofenac Gel 30g',
+    genericName: 'Topical relief for joint & muscle pain.',
+    category: 'Pain Relief',
+    price: 110,
+    stock: 0,
+    color: 'from-rose-50 to-orange-100 text-rose-700'
+  }
+];
 
-  // Cart & Prescription State
+const ITEMS_PER_PAGE = 6;
+
+export const PharmacyPage = () => {
+  // 'landing' | 'search' | 'upload'
+  const [activeMode, setActiveMode] = useState('landing');
+
+  // Medicine Catalog & Filters State
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState('');
+  const [availabilityFilter, setAvailabilityFilter] = useState('in_stock'); // 'all' | 'in_stock' | 'out_of_stock'
+  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [sortBy, setSortBy] = useState('relevance');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [cardQuantities, setCardQuantities] = useState({});
   const [cart, setCart] = useState([]);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [rxVerified, setRxVerified] = useState(false);
-  const [patientName, setPatientName] = useState('');
+
+  // Prescription Upload State
+  const [rxForm, setRxForm] = useState({
+    patientName: '',
+    phone: '',
+    notes: '',
+    fileName: ''
+  });
+  const [rxSubmitting, setRxSubmitting] = useState(false);
+  const [rxSubmitted, setRxSubmitted] = useState(false);
+
+  // Patient Details & Checkout Modal State (UPI Online + Email OTP Verification)
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState('details'); // 'details' | 'otp'
+  const [checkoutSubmitting, setCheckoutSubmitting] = useState(false);
+  const [paymentOtpInput, setPaymentOtpInput] = useState('');
+  const [demoPaymentOtp, setDemoPaymentOtp] = useState('');
+  const [completedOrder, setCompletedOrder] = useState(null);
+  const [checkoutForm, setCheckoutForm] = useState({
+    firstName: '',
+    lastName: '',
+    phone: '',
+    email: '',
+    aadhaar: '',
+    bloodGroup: 'B+',
+    pinCode: '',
+    address: '',
+    paymentMode: 'upi'
+  });
 
   const fetchProducts = async () => {
+    setLoading(true);
     try {
-      const res = await api.get('/pharmacy/products', {
-        params: {
-          category: category !== 'all' ? category : undefined,
-          search: search || undefined,
-          sortBy,
-          sortOrder
-        }
-      });
-      if (res.data.success) {
+      const res = await api.get('/pharmacy/products');
+      if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
         setProducts(res.data.data);
+      } else {
+        setProducts(FALLBACK_MEDICINES);
       }
-    } catch (err) {
-      console.error('Error fetching pharmacy items:', err);
+    } catch {
+      setProducts(FALLBACK_MEDICINES);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchProducts();
-  }, [category, sortBy, sortOrder]);
+    if (activeMode === 'search' && products.length === 0) {
+      fetchProducts();
+    }
+  }, [activeMode]);
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    fetchProducts();
+  const inStockCount = useMemo(
+    () => products.filter((p) => (p.stock ?? 0) > 0).length,
+    [products]
+  );
+  const outOfStockCount = useMemo(
+    () => products.filter((p) => (p.stock ?? 0) <= 0).length,
+    [products]
+  );
+
+  const categoryCounts = useMemo(() => {
+    const counts = {};
+    products.forEach((p) => {
+      const cat = p.category || 'Others';
+      counts[cat] = (counts[cat] || 0) + 1;
+    });
+    return Object.entries(counts);
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    let list = [...products];
+
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter(
+        (p) =>
+          String(p.name || '').toLowerCase().includes(q) ||
+          String(p.genericName || '').toLowerCase().includes(q) ||
+          String(p.category || '').toLowerCase().includes(q)
+      );
+    }
+
+    if (availabilityFilter === 'in_stock') {
+      list = list.filter((p) => (p.stock ?? 0) > 0);
+    } else if (availabilityFilter === 'out_of_stock') {
+      list = list.filter((p) => (p.stock ?? 0) <= 0);
+    }
+
+    if (selectedCategories.length > 0) {
+      list = list.filter((p) => selectedCategories.includes(p.category || 'Others'));
+    }
+
+    if (sortBy === 'price_asc') {
+      list.sort((a, b) => (a.price || 0) - (b.price || 0));
+    } else if (sortBy === 'price_desc') {
+      list.sort((a, b) => (b.price || 0) - (a.price || 0));
+    } else if (sortBy === 'name_asc') {
+      list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    }
+
+    return list;
+  }, [products, search, availabilityFilter, selectedCategories, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedProducts = filteredProducts.slice(
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, availabilityFilter, selectedCategories, sortBy]);
+
+  const toggleCategory = (cat) => {
+    setSelectedCategories((prev) =>
+      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+    );
   };
 
-  const categories = [
-    'all',
-    'Antibiotics',
-    'Cardiac & Hypertensive Care',
-    'Diabetes & Endocrinology',
-    'Gastrointestinal & Antacids',
-    'Analgesics & Pain Relief',
-    'Respiratory & Asthma',
-    'Vitamins & Supplements',
-    'Critical Care & Injections',
-    'Dermatology & Topicals'
-  ];
+  const getCardQty = (id) => cardQuantities[id] || 1;
+
+  const updateCardQty = (id, delta, maxStock) => {
+    setCardQuantities((prev) => {
+      const current = prev[id] || 1;
+      const next = Math.max(1, Math.min(current + delta, maxStock || 99));
+      return { ...prev, [id]: next };
+    });
+  };
 
   const addToCart = (product) => {
-    if (product.stock <= 0) {
+    if ((product.stock ?? 0) <= 0) {
       toast.error('Product is currently out of stock.');
       return;
     }
-
+    const qtyToAdd = getCardQty(product._id);
     setCart((prev) => {
-      const exists = prev.find((p) => p.productId === product.productId);
-      if (exists) {
-        return prev.map((p) =>
-          p.productId === product.productId ? { ...p, qty: p.qty + 1 } : p
+      const existing = prev.find((c) => c._id === product._id);
+      if (existing) {
+        return prev.map((c) =>
+          c._id === product._id
+            ? { ...c, qty: Math.min(c.qty + qtyToAdd, product.stock) }
+            : c
         );
       }
-      return [...prev, { ...product, qty: 1 }];
+      return [...prev, { ...product, qty: qtyToAdd }];
     });
-    toast.success(`${product.name} added to pharmacy order`);
+    toast.success(`Added ${product.name} (Qty: ${qtyToAdd})`);
   };
 
-  const removeFromCart = (productId) => {
-    setCart((prev) => prev.filter((p) => p.productId !== productId));
+  const removeFromCart = (id) => {
+    setCart((prev) => prev.filter((c) => c._id !== id));
   };
 
-  const cartTotal = cart.reduce((acc, curr) => acc + curr.price * curr.qty, 0);
-  const hasRxItems = cart.some((p) => p.requiresPrescription);
+  const totalSelectedUnits = cart.reduce((sum, item) => sum + item.qty, 0);
+  const totalOrderAmount = cart.reduce((sum, item) => sum + (item.price || 0) * item.qty, 0);
 
-  const handleDispenseCheckout = () => {
-    if (cart.length === 0) {
-      toast.error('Your order cart is empty');
+  const handleCheckoutSendOtp = async (e) => {
+    e.preventDefault();
+    const cleanEmail = checkoutForm.email.trim().toLowerCase();
+    if (
+      !checkoutForm.firstName.trim() ||
+      !checkoutForm.lastName.trim() ||
+      !checkoutForm.phone.trim() ||
+      !cleanEmail ||
+      !cleanEmail.includes('@') ||
+      !checkoutForm.aadhaar.trim() ||
+      !checkoutForm.pinCode.trim() ||
+      !checkoutForm.address.trim()
+    ) {
+      toast.error('Please fill all required patient details including a valid email address.');
       return;
     }
 
-    if (hasRxItems && !rxVerified) {
-      toast.error('Schedule H/X prescription verification is legally required for Rx medicines.');
+    setCheckoutSubmitting(true);
+    try {
+      const fullName = `${checkoutForm.firstName.trim()} ${checkoutForm.lastName.trim()}`;
+      const res = await api.post('/auth/send-otp', {
+        email: cleanEmail,
+        type: 'new_patient',
+        name: fullName
+      });
+      if (res.data?.demoOtp) {
+        setDemoPaymentOtp(res.data.demoOtp);
+      }
+      setPaymentOtpInput('');
+      setCheckoutStep('otp');
+      toast.success(`UPI Payment Verification OTP sent to ${cleanEmail}`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to send Email OTP for payment.');
+    } finally {
+      setCheckoutSubmitting(false);
+    }
+  };
+
+  const handleCheckoutVerifyAndPay = async (e) => {
+    e.preventDefault();
+    if (!paymentOtpInput.trim() || paymentOtpInput.trim().length !== 6) {
+      toast.error('Please enter the 6-digit Email OTP.');
       return;
     }
 
-    toast.success('Pharmacy reservation confirmed! Collect at Counter 1.');
-    setCart([]);
-    setCartOpen(false);
-    setRxVerified(false);
+    setCheckoutSubmitting(true);
+    const cleanEmail = checkoutForm.email.trim().toLowerCase();
+    try {
+      const verifyRes = await api.post('/auth/verify-otp', {
+        email: cleanEmail,
+        otp: paymentOtpInput.trim(),
+        type: 'new_patient'
+      });
+      if (!verifyRes.data?.success) {
+        toast.error(verifyRes.data?.message || 'Invalid or expired Email OTP.');
+        setCheckoutSubmitting(false);
+        return;
+      }
+
+      const medSummary = cart
+        .map((c) => `${c.name} x${c.qty} (₹${((c.price || 0) * c.qty).toFixed(2)})`)
+        .join(', ');
+
+      await submitEnquiry({
+        fullName: `${checkoutForm.firstName.trim()} ${checkoutForm.lastName.trim()}`,
+        phone: checkoutForm.phone.trim(),
+        email: cleanEmail,
+        type: 'pharmacy_order',
+        message: `Pharmacy Order | Payment: UPI Online (Verified) | Total: ₹${totalOrderAmount.toFixed(2)} | Blood Group: ${checkoutForm.bloodGroup} | Aadhaar: ${checkoutForm.aadhaar} | Pin: ${checkoutForm.pinCode} | Address: ${checkoutForm.address} | Items: ${medSummary}`
+      }).catch(() => null);
+
+      const nowTime = new Date().toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+
+      setCompletedOrder({
+        orderId: `BSH-RX-${Math.floor(10000 + Math.random() * 90000)}`,
+        patientName: `${checkoutForm.firstName.trim()} ${checkoutForm.lastName.trim()}`,
+        phone: checkoutForm.phone.trim(),
+        email: cleanEmail,
+        address: checkoutForm.address.trim(),
+        pinCode: checkoutForm.pinCode.trim(),
+        items: [...cart],
+        totalAmount: totalOrderAmount,
+        paidAt: `Today, ${nowTime}`
+      });
+
+      toast.success('UPI Payment verified & completed!');
+      setCheckoutModalOpen(false);
+      setCheckoutStep('details');
+      setCart([]);
+      setActiveMode('track');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'OTP verification failed.');
+    } finally {
+      setCheckoutSubmitting(false);
+    }
+  };
+
+  const handleViewFullReceipt = () => {
+    if (!completedOrder) return;
+    const printWin = window.open('', '_blank', 'width=760,height=680');
+    if (!printWin) {
+      toast.error('Please allow popups to view full receipt');
+      return;
+    }
+    printWin.document.write(`
+      <html>
+        <head>
+          <title>Pharmacy Receipt - ${completedOrder.orderId}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 32px; color: #0B2545; }
+            .header { border-bottom: 2px solid #018AAE; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+            .title { font-size: 20px; font-weight: bold; color: #018AAE; }
+            .badge { background: #D9F2E2; color: #107843; padding: 6px 14px; border-radius: 999px; font-weight: bold; font-size: 12px; }
+            .box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+            .row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+            .total { font-size: 16px; font-weight: bold; border-top: 1px solid #cbd5e1; margin-top: 8px; padding-top: 8px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <div class="title">Brahm Shakti Hospital - Pharmacy</div>
+              <div style="font-size:12px;color:#475569;">Official Pharmacy Order Receipt • ${completedOrder.orderId}</div>
+            </div>
+            <div class="badge">Payment Successful (UPI)</div>
+          </div>
+          <div class="box">
+            <div class="row"><span>Patient Name</span><strong>${completedOrder.patientName}</strong></div>
+            <div class="row"><span>Mobile</span><strong>${completedOrder.phone}</strong></div>
+            <div class="row"><span>Email</span><strong>${completedOrder.email}</strong></div>
+            <div class="row"><span>Address</span><strong>${completedOrder.address} - ${completedOrder.pinCode}</strong></div>
+            <div class="row"><span>Payment Time</span><strong>${completedOrder.paidAt}</strong></div>
+          </div>
+          <div class="box">
+            ${completedOrder.items
+              .map(
+                (it) =>
+                  `<div class="row"><span>${it.name} × ${it.qty}</span><span>₹${((it.price || 0) * it.qty).toFixed(2)}</span></div>`
+              )
+              .join('')}
+            <div class="row total"><span>Total Paid</span><span>₹${completedOrder.totalAmount.toFixed(2)}</span></div>
+          </div>
+          <script>window.onload = () => { window.print(); };</script>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+  };
+
+  const handleRxSubmit = async (e) => {
+    e.preventDefault();
+    if (!rxForm.patientName.trim() || !rxForm.phone.trim()) {
+      toast.error('Please enter patient name and mobile number.');
+      return;
+    }
+    setRxSubmitting(true);
+    try {
+      const medSummary =
+        cart.length > 0
+          ? `Selected Medicines: ${cart.map((c) => `${c.name} (x${c.qty})`).join(', ')} | `
+          : '';
+      await submitEnquiry({
+        fullName: rxForm.patientName,
+        phone: rxForm.phone,
+        type: 'pharmacy_prescription',
+        message: `${medSummary}Prescription Upload (${rxForm.fileName || 'Online Order'}): ${rxForm.notes || 'Please process my medicine request.'}`
+      });
+      setRxSubmitted(true);
+      toast.success('Request submitted! Our pharmacy desk will contact you shortly.');
+    } catch {
+      toast.error('Could not submit request. Please try again.');
+    } finally {
+      setRxSubmitting(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#F0FBFC] space-y-12 pb-20 w-full max-w-full overflow-x-hidden min-w-0">
-      {/* Top Banner - Seamless with Medical Theme */}
-      <section className="relative bg-gradient-to-r from-[#E0F8FC] via-[#F0FBFC] to-[#E9F9FC] border-b border-slate-200/60 py-10 sm:py-14 px-4 overflow-hidden">
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#018AAE]/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#018AAE]/10 border border-[#018AAE]/20 text-[#018AAE] text-xs font-bold uppercase tracking-wider">
-              <Pill className="w-3.5 h-3.5" />
-              <span>24x7 In-Hospital Pharmacy</span>
+    <div className="min-h-[calc(100vh-140px)] bg-[#F0FBFC] text-slate-800 font-sans selection:bg-[#018AAE] selection:text-white w-full max-w-full overflow-x-clip min-w-0 pb-12">
+      {/* 1. HERO SECTION */}
+      {activeMode === 'track' ? (
+        <section
+          className="relative pt-16 lg:pt-20 pb-12 sm:pb-14 px-4 sm:px-6 lg:px-8 border-b border-teal-100/70 overflow-hidden bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: "url('/assets/images/pharmacy_hero_banner.jpg')"
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-[#F0FBFC]/95 via-[#F0FBFC]/75 to-transparent pointer-events-none" />
+
+          <div className="max-w-6xl mx-auto relative z-10">
+            <div className="max-w-2xl space-y-1.5">
+              <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-serif font-black text-[#0B2545] tracking-tight leading-none">
+                Track Pharmacy Request
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 font-medium pt-1">
+                Check the status of your pharmacy request using your Unique Request ID and Mobile Number.
+              </p>
             </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-              Hospital Pharmacy & Formulary
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-              Authentic drugs, vaccines, and surgical consumables procured directly from certified manufacturers at subsidized Brahm Shakti Trust prices.
-            </p>
           </div>
+        </section>
+      ) : activeMode === 'search' ? (
+        <section
+          className="relative pt-16 lg:pt-20 pb-8 sm:pb-10 px-4 sm:px-6 lg:px-8 border-b border-teal-100/70 overflow-hidden bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: "url('/assets/images/pharmacy_hero_banner.jpg')"
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-[#F0FBFC]/95 via-[#F0FBFC]/75 to-transparent pointer-events-none" />
 
-          {/* Cart Trigger Button */}
-          <button
-            onClick={() => setCartOpen(true)}
-            className="px-6 py-3.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 self-start md:self-auto"
-          >
-            <ShoppingCart className="w-4 h-4" />
-            <span>Medication Cart ({cart.length})</span>
-            {cart.length > 0 && (
-              <span className="w-5 h-5 rounded-full bg-accent text-accent-dark font-black text-[10px] flex items-center justify-center">
-                {cart.length}
-              </span>
-            )}
-          </button>
-        </div>
-      </section>
+          <div className="max-w-7xl mx-auto relative z-10 space-y-4">
+            <div className="max-w-xl space-y-1">
+              <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-serif font-black text-[#0B2545] tracking-tight leading-none">
+                Find Your Medicines
+              </h1>
+              <h2 className="text-lg sm:text-xl lg:text-[22px] font-serif font-bold text-[#018AAE] tracking-tight pt-0.5">
+                Search, Select and Order Easily
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 font-medium pt-0.5">
+                Search for your required medicine or browse from our available list.
+              </p>
+            </div>
 
-      {/* Search & Category Filter Bar */}
-      <section className="max-w-7xl mx-auto px-4 space-y-6">
-        <div className="bg-white p-6 rounded-2xl border border-medical-border shadow-soft flex flex-col md:flex-row gap-4 items-center justify-between">
-          {/* Search Form */}
-          <form onSubmit={handleSearchSubmit} className="relative w-full md:w-96">
-            <Search className="w-4 h-4 absolute left-3 top-3 text-medical-muted" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by brand or generic name..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-medical-border focus:border-primary focus:outline-hidden"
-            />
-          </form>
-
-          {/* Sorting */}
-          <div className="flex items-center gap-3 w-full md:w-auto justify-end">
-            <span className="text-xs text-medical-muted font-bold">Sort:</span>
-            <select
-              value={`${sortBy}-${sortOrder}`}
-              onChange={(e) => {
-                const [sb, so] = e.target.value.split('-');
-                setSortBy(sb);
-                setSortOrder(so);
+            {/* Integrated Search Pill */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setCurrentPage(1);
               }}
-              className="p-2 text-xs rounded-xl border border-medical-border font-medium text-secondary focus:border-primary focus:outline-hidden"
+              className="max-w-xl bg-white rounded-full border border-slate-200/90 shadow-sm p-1.5 flex items-center gap-2"
             >
-              <option value="name-asc">Alphabetical (A-Z)</option>
-              <option value="price-asc">Price (Low to High)</option>
-              <option value="price-desc">Price (High to Low)</option>
-              <option value="stock-desc">Stock (High to Low)</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Category Filter Pills */}
-        <div className="flex flex-wrap gap-1.5 overflow-x-auto pb-1">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                category === cat
-                  ? 'bg-primary text-white shadow-xs'
-                  : 'bg-white text-secondary border border-medical-border hover:border-primary'
-              }`}
-            >
-              {cat === 'all' ? 'All Formularies' : cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Products Grid */}
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="h-80 rounded-2xl bg-white border border-medical-border animate-shimmer"></div>
-            ))}
-          </div>
-        ) : products.length === 0 ? (
-          <div className="p-12 text-center bg-white rounded-2xl border border-medical-border space-y-3">
-            <Pill className="w-10 h-10 text-medical-muted mx-auto" />
-            <h3 className="text-lg font-bold text-secondary">No Medication Matches Found</h3>
-            <p className="text-xs text-medical-muted">Try searching with a generic formulation name.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {products.map((product) => (
-              <div
-                key={product.productId}
-                className="bg-white rounded-2xl overflow-hidden border border-medical-border shadow-soft hover:shadow-card-hover transition-all p-5 flex flex-col justify-between"
+              <Search className="w-4 h-4 text-slate-400 ml-3 shrink-0" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search for medicine (e.g. Paracetamol, Crocin...)"
+                className="flex-1 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none bg-transparent min-w-0"
+              />
+              <button
+                type="submit"
+                className="px-5 sm:px-6 py-2 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
               >
-                <div>
-                  <div className="h-36 rounded-xl bg-slate-100 overflow-hidden relative mb-3">
-                    <img
-                      src={product.image || 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&q=80&w=400'}
-                      alt={product.name}
-                      className="w-full h-full object-cover"
-                    />
-                    {product.requiresPrescription ? (
-                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-wider shadow-sm">
-                        Rx Required
-                      </span>
-                    ) : (
-                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-green-600 text-white text-[9px] font-bold uppercase tracking-wider shadow-sm">
-                        OTC General
-                      </span>
-                    )}
-                  </div>
+                <Search className="w-3.5 h-3.5" />
+                <span>Search</span>
+              </button>
+            </form>
+          </div>
+        </section>
+      ) : (
+        <section
+          className="relative pt-14 lg:pt-18 pb-20 sm:pb-24 px-4 sm:px-6 lg:px-8 border-b border-teal-100/70 overflow-hidden bg-cover bg-[right_bottom] sm:bg-center bg-no-repeat"
+          style={{
+            backgroundImage: "url('/assets/images/pharmacy_hero_banner.jpg')"
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-[#F0FBFC]/95 via-[#F0FBFC]/65 to-transparent pointer-events-none" />
 
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
-                    {product.category}
-                  </span>
-                  <h3 className="text-sm font-bold text-secondary mt-1 leading-snug line-clamp-2">
-                    {product.name}
-                  </h3>
-                  <p className="text-[11px] text-medical-muted italic mt-0.5 line-clamp-1">
-                    {product.genericName}
-                  </p>
+          <div className="max-w-7xl mx-auto relative z-10">
+            <div className="max-w-xl space-y-1.5">
+              <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-serif font-black text-[#0B2545] tracking-tight leading-none">
+                Pharmacy
+              </h1>
+              <h2 className="text-xl sm:text-2xl lg:text-[26px] font-serif font-bold text-[#018AAE] tracking-tight pt-0.5">
+                Your Health, Our Priority.
+              </h2>
+              <p className="text-xs sm:text-sm md:text-base text-slate-600 font-medium leading-relaxed pt-1">
+                Get medicines easily through our online pharmacy services. Choose your preferred option to continue.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
 
-                  <div className="mt-3 text-[11px] text-medical-slate space-y-1">
-                    <div>Mfg: <strong className="text-secondary">{product.manufacturer}</strong></div>
-                    <div>Dosage: <span>{product.dosage}</span></div>
-                    <div className="flex items-center justify-between pt-1">
-                      <span>Stock: <strong>{product.stock} units</strong></span>
-                      <span className="text-status-success font-bold text-[10px]">{product.status}</span>
-                    </div>
-                  </div>
-                </div>
+      {/* 2. LANDING VIEW */}
+      {activeMode === 'landing' && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
+            {/* Card 1: Search Medicines */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-md hover:shadow-lg transition-shadow p-6 sm:p-7 flex flex-col sm:flex-row items-center gap-5 sm:gap-6">
+              <div className="w-32 h-32 sm:w-36 sm:h-36 shrink-0 flex items-center justify-center overflow-hidden">
+                <img
+                  src="/assets/images/pharmacy_search_icon.jpg"
+                  alt="Search Medicines"
+                  className="w-full h-full object-contain scale-110 select-none"
+                />
+              </div>
 
-                <div className="mt-4 pt-3 border-t border-medical-border flex items-center justify-between">
-                  <div className="text-base font-black text-secondary">
-                    ₹{product.price}
-                  </div>
+              <div className="flex-1 text-center sm:text-left space-y-2">
+                <h3 className="text-2xl sm:text-[26px] font-serif font-black text-[#0B2545] leading-tight">
+                  Search Medicines
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                  Find and select your medicines from our available list.
+                </p>
+                <div className="pt-2">
                   <button
-                    onClick={() => addToCart(product)}
-                    disabled={product.stock <= 0}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all shadow-xs disabled:opacity-50"
+                    type="button"
+                    onClick={() => setActiveMode('search')}
+                    className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black shadow-sm transition-all active:scale-95 cursor-pointer"
                   >
-                    <ShoppingCart className="w-3.5 h-3.5" />
-                    <span>Add</span>
+                    <span>Search Medicines</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
+            </div>
 
-      {/* Cart Drawer / Slide-over */}
-      {cartOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between p-6 overflow-y-auto">
-            <div className="space-y-6">
-              <div className="flex items-center justify-between border-b border-medical-border pb-3">
-                <div className="flex items-center gap-2">
-                  <ShoppingCart className="w-5 h-5 text-primary" />
-                  <h3 className="text-lg font-bold text-secondary">Pharmacy Order Bag</h3>
-                </div>
-                <button
-                  onClick={() => setCartOpen(false)}
-                  className="p-1 rounded text-medical-muted hover:text-secondary font-bold"
-                >
-                  ✕
-                </button>
+            {/* Card 2: Upload Prescription */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-md hover:shadow-lg transition-shadow p-6 sm:p-7 flex flex-col sm:flex-row items-center gap-5 sm:gap-6">
+              <div className="w-32 h-32 sm:w-36 sm:h-36 shrink-0 flex items-center justify-center overflow-hidden">
+                <img
+                  src="/assets/images/pharmacy_rx_upload_icon.jpg"
+                  alt="Upload Prescription"
+                  className="w-full h-full object-contain scale-110 select-none"
+                />
               </div>
 
-              {cart.length === 0 ? (
-                <div className="py-16 text-center text-medical-muted text-xs">
-                  Your medication bag is currently empty.
+              <div className="flex-1 text-center sm:text-left space-y-2">
+                <h3 className="text-2xl sm:text-[26px] font-serif font-black text-[#0B2545] leading-tight">
+                  Upload Prescription
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                  Upload your prescription and we will process your request.
+                </p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRxSubmitted(false);
+                      setActiveMode('upload');
+                    }}
+                    className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black shadow-sm transition-all active:scale-95 cursor-pointer"
+                  >
+                    <span>Upload Prescription</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  {cart.map((item) => (
-                    <div key={item.productId} className="flex items-center justify-between p-3 rounded-xl bg-medical-coolgray border border-medical-border">
-                      <div className="space-y-0.5">
-                        <div className="text-xs font-bold text-secondary">{item.name}</div>
-                        <div className="text-[10px] text-medical-muted">Qty: {item.qty} × ₹{item.price}</div>
-                        {item.requiresPrescription && (
-                          <span className="text-[9px] font-bold text-status-error uppercase">Rx Verification Required</span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-xs font-bold text-secondary">₹{item.price * item.qty}</span>
-                        <button
-                          onClick={() => removeFromCart(item.productId)}
-                          className="text-red-500 text-xs hover:underline"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+              </div>
+            </div>
+          </div>
 
-                  {/* Prescription Check Policy Notice */}
-                  {hasRxItems && (
-                    <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-status-error space-y-2">
-                      <div className="font-bold flex items-center gap-1.5">
-                        <AlertCircle className="w-4 h-4 shrink-0" />
-                        <span>Prescription Requirement Verification</span>
-                      </div>
-                      <p className="text-[11px] leading-relaxed text-red-700">
-                        Government drugs policy prohibits dispensing prescription medications without clinical verification by a registered physician.
-                      </p>
-                      <label className="flex items-center gap-2 cursor-pointer pt-1">
+          {/* Bottom 4-Feature Trust Strip (Landing only) */}
+          <div className="bg-[#E2F4FA] rounded-2xl border border-[#CBEBF4] py-4 px-5 grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x divide-[#CBEBF4]">
+            <div className="flex items-center justify-center gap-3 px-3">
+              <ShieldCheck className="w-7 h-7 text-[#018AAE] shrink-0" />
+              <div className="text-xs sm:text-sm font-bold text-[#0B2545] leading-tight">
+                Safe &amp; Reliable
+                <br />
+                Medicine Supply
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 px-3">
+              <Clock className="w-7 h-7 text-[#018AAE] shrink-0" />
+              <div className="text-xs sm:text-sm font-bold text-[#0B2545] leading-tight">
+                Quick Processing
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 px-3">
+              <HeartHandshake className="w-7 h-7 text-[#018AAE] shrink-0" />
+              <div className="text-xs sm:text-sm font-bold text-[#0B2545] leading-tight">
+                Trusted Care
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 px-3">
+              <Headphones className="w-7 h-7 text-[#018AAE] shrink-0" />
+              <div className="text-xs sm:text-sm font-bold text-[#0B2545] leading-tight">
+                Dedicated
+                <br />
+                Support Team
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 3. FIND YOUR MEDICINES VIEW (6 PER PAGE + TOP PAGINATION + MATCHED HEIGHTS) */}
+      {activeMode === 'search' && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-5 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* LEFT SIDEBAR: FILTER BY (MATCHES RIGHT COLUMN HEIGHT) */}
+            <aside className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 flex flex-col justify-between space-y-4">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-base font-black text-[#0B2545] pb-2 border-b border-slate-100">
+                  <Filter className="w-4 h-4 text-[#018AAE]" />
+                  <span>Filter By</span>
+                </div>
+
+                {/* Availability */}
+                <div className="space-y-2">
+                  <h4 className="text-xs font-black text-[#0B2545]">Availability</h4>
+                  <div className="space-y-1.5 text-xs">
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="radio"
+                        name="availability"
+                        checked={availabilityFilter === 'in_stock'}
+                        onChange={() => setAvailabilityFilter('in_stock')}
+                        className="accent-[#109D58]"
+                      />
+                      <span className="font-bold text-slate-800">
+                        In Stock ({inStockCount})
+                      </span>
+                    </label>
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="radio"
+                        name="availability"
+                        checked={availabilityFilter === 'out_of_stock'}
+                        onChange={() => setAvailabilityFilter('out_of_stock')}
+                        className="accent-[#018AAE]"
+                      />
+                      <span className="font-medium text-slate-600">
+                        Out of Stock ({outOfStockCount})
+                      </span>
+                    </label>
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="radio"
+                        name="availability"
+                        checked={availabilityFilter === 'all'}
+                        onChange={() => setAvailabilityFilter('all')}
+                        className="accent-[#018AAE]"
+                      />
+                      <span className="font-medium text-slate-600">
+                        All Medicines ({products.length})
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Category */}
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <h4 className="text-xs font-black text-[#0B2545]">Category</h4>
+                  <div className="space-y-1.5 text-xs max-h-[180px] overflow-y-auto pr-1">
+                    {categoryCounts.map(([cat, count]) => (
+                      <label key={cat} className="flex items-center gap-2 cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          checked={rxVerified}
-                          onChange={(e) => setRxVerified(e.target.checked)}
-                          className="accent-primary rounded"
+                          checked={selectedCategories.includes(cat)}
+                          onChange={() => toggleCategory(cat)}
+                          className="rounded border-slate-300 text-[#018AAE] focus:ring-[#018AAE] shrink-0"
                         />
-                        <span className="text-[11px] font-bold text-red-900">
-                          I confirm I possess an authorized valid Doctor's Prescription
+                        <span className="text-slate-700 font-medium truncate">
+                          {cat} ({count})
                         </span>
                       </label>
-                    </div>
-                  )}
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            {/* RIGHT MAIN AREA: TOP PAGINATION + SORT + 6 MEDICINES GRID */}
+            <div className="lg:col-span-9 flex flex-col justify-between space-y-4">
+              {/* Top Pagination (Left) + Sort By (Right) Row */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-[#018AAE] hover:text-[#018AAE] disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Prev</span>
+                  </button>
+
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      className={`w-8 h-8 rounded-full text-xs font-black transition-all cursor-pointer ${
+                        safePage === page
+                          ? 'bg-[#018AAE] text-white shadow-xs'
+                          : 'bg-white border border-slate-200 text-slate-700 hover:border-[#018AAE]'
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-[#018AAE] hover:text-[#018AAE] disabled:opacity-40 cursor-pointer"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 text-xs ml-auto">
+                  <span className="text-slate-600 font-semibold">Sort By:</span>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-[#0B2545] focus:border-[#018AAE] focus:outline-hidden"
+                  >
+                    <option value="relevance">Relevance</option>
+                    <option value="name_asc">Name: A to Z</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* 6-Item Grid */}
+              {loading ? (
+                <div className="flex-1 bg-white rounded-2xl border border-slate-200/80 py-20 flex items-center justify-center gap-2 text-slate-500 text-sm">
+                  <Loader2 className="w-5 h-5 animate-spin text-[#018AAE]" />
+                  <span>Loading medicines...</span>
+                </div>
+              ) : paginatedProducts.length === 0 ? (
+                <div className="flex-1 bg-white rounded-2xl border border-slate-200/80 py-16 text-center text-sm text-slate-500">
+                  No medicines found matching your filters.
+                </div>
+              ) : (
+                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 auto-rows-fr">
+                  {paginatedProducts.map((item, idx) => {
+                    const isInStock = (item.stock ?? 0) > 0;
+                    const qty = getCardQty(item._id);
+                    const medImage =
+                      item.image ||
+                      (idx % 3 === 2
+                        ? '/assets/images/med_bottle_orange.jpg'
+                        : '/assets/images/med_box_blue.jpg');
+
+                    return (
+                      <div
+                        key={item._id}
+                        className="h-full min-h-[152px] bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 flex items-center gap-3.5 hover:border-[#018AAE]/40 transition-colors"
+                      >
+                        {/* Left Medicine Product Image */}
+                        <div className="w-24 h-24 rounded-xl bg-white border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+                          <img
+                            src={medImage}
+                            alt={item.name}
+                            className="w-full h-full object-contain select-none"
+                          />
+                        </div>
+
+                        {/* Right Details */}
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-sm font-black text-[#0B2545] leading-tight line-clamp-2">
+                            {item.name}
+                          </h4>
+                          <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-snug">
+                            {item.genericName || 'Hospital-grade pharmaceutical formulation.'}
+                          </p>
+
+                          <div className="mt-1 flex items-center gap-1 text-[11px] font-bold">
+                            {isInStock ? (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#109D58] shrink-0" />
+                                <span className="text-[#109D58]">In Stock</span>
+                              </>
+                            ) : (
+                              <span className="text-rose-600">Out of Stock</span>
+                            )}
+                          </div>
+
+                          {/* Qty Stepper + Add Button */}
+                          <div className="flex items-center gap-2 mt-2">
+                            <div className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 gap-2 text-xs font-bold text-[#0B2545]">
+                              <button
+                                type="button"
+                                disabled={!isInStock}
+                                onClick={() => updateCardQty(item._id, -1, item.stock)}
+                                className="hover:text-[#018AAE] disabled:opacity-40 cursor-pointer"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="w-3 text-center text-[11px]">{qty}</span>
+                              <button
+                                type="button"
+                                disabled={!isInStock}
+                                onClick={() => updateCardQty(item._id, 1, item.stock)}
+                                className="hover:text-[#018AAE] disabled:opacity-40 cursor-pointer"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={!isInStock}
+                              onClick={() => addToCart(item)}
+                              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#018AAE] hover:bg-[#007595] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-black cursor-pointer transition-colors"
+                            >
+                              <ShoppingCart className="w-3 h-3" />
+                              <span>Add</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
+          </div>
 
-            {cart.length > 0 && (
-              <div className="pt-4 border-t border-medical-border space-y-3">
-                <div className="flex justify-between items-center text-sm font-bold text-secondary">
-                  <span>Subtotal Amount:</span>
-                  <span className="text-lg font-black text-primary">₹{cartTotal}</span>
+          {/* BOTTOM SELECTED MEDICINES BAR (EXACT MATCH TO IMAGE 3) */}
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3.5 pt-1">
+            <div className="flex-1 bg-white rounded-2xl border border-[#CBE7F2] shadow-xs px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-[#0B2545]">
+                  <ShoppingCart className="w-4 h-4 text-[#0B2545]" />
+                  <span>Selected Medicines ({cart.length})</span>
                 </div>
+
+                {cart.length === 0 ? (
+                  <span className="text-xs text-slate-400 font-medium">
+                    No medicines added yet. Click &ldquo;+ Add&rdquo; on any medicine above.
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3 divide-x divide-slate-200">
+                    {cart.map((c, idx) => (
+                      <div
+                        key={c._id}
+                        className={`flex items-center gap-2.5 ${idx > 0 ? 'pl-3' : ''}`}
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+                          <img
+                            src={c.image || (idx % 2 === 0 ? '/assets/images/med_box_blue.jpg' : '/assets/images/med_bottle_orange.jpg')}
+                            alt={c.name}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <div className="leading-tight">
+                          <div className="text-xs font-black text-[#0B2545]">{c.name}</div>
+                          <div className="text-[11px] text-slate-500 font-medium">
+                            Qty: {c.qty}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(c._id)}
+                          className="w-5 h-5 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center cursor-pointer"
+                          title="Remove"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="text-xs sm:text-sm font-black text-[#0B2545] shrink-0 ml-auto">
+                Total Items: {totalSelectedUnits}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (cart.length === 0) {
+                  toast.error('Please select at least one medicine first.');
+                  return;
+                }
+                setCheckoutStep('details');
+                setPaymentOtpInput('');
+                setDemoPaymentOtp('');
+                setCheckoutModalOpen(true);
+              }}
+              className="px-7 py-3.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black shadow-md shadow-[#018AAE]/20 inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-all active:scale-95"
+            >
+              <span>Continue to Patient Details</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* 4. UPLOAD PRESCRIPTION / PATIENT DETAILS VIEW */}
+      {activeMode === 'upload' && (
+        <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20">
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-md p-6 sm:p-8 space-y-5">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setActiveMode(cart.length > 0 ? 'search' : 'landing')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 hover:border-[#018AAE] text-xs font-bold text-slate-700 hover:text-[#018AAE] cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{cart.length > 0 ? 'Back to Medicines' : 'Back to Pharmacy'}</span>
+              </button>
+              <span className="text-xs font-black text-[#018AAE]">
+                {cart.length > 0 ? 'Patient Details & Order' : 'Upload Prescription'}
+              </span>
+            </div>
+
+            {rxSubmitted ? (
+              <div className="py-8 text-center space-y-3">
+                <CheckCircle2 className="w-14 h-14 text-emerald-500 mx-auto" />
+                <h3 className="text-xl font-black text-[#0B2545]">Request Received!</h3>
+                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+                  Our pharmacy team is processing your request and will contact you at{' '}
+                  <strong>{rxForm.phone}</strong> shortly.
+                </p>
                 <button
-                  onClick={handleDispenseCheckout}
-                  disabled={hasRxItems && !rxVerified}
-                  className="w-full py-3.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md transition-all disabled:opacity-40"
+                  type="button"
+                  onClick={() => {
+                    setCart([]);
+                    setActiveMode('landing');
+                  }}
+                  className="px-6 py-2.5 rounded-full bg-[#018AAE] text-white text-xs font-black cursor-pointer"
                 >
-                  Reserve Medications at Counter
+                  Done
                 </button>
               </div>
+            ) : (
+              <form onSubmit={handleRxSubmit} className="space-y-4">
+                {cart.length > 0 && (
+                  <div className="p-3.5 rounded-2xl bg-[#EEF8FC] border border-[#CBEFF8] text-xs space-y-1">
+                    <div className="font-black text-[#0B2545]">
+                      Selected Medicines ({totalSelectedUnits} items)
+                    </div>
+                    <div className="text-slate-600">
+                      {cart.map((c) => `${c.name} × ${c.qty}`).join(' • ')}
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">Patient Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={rxForm.patientName}
+                      onChange={(e) => setRxForm({ ...rxForm, patientName: e.target.value })}
+                      placeholder="Enter patient name"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-[#018AAE] focus:outline-hidden"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">Mobile Number *</label>
+                    <input
+                      type="tel"
+                      required
+                      value={rxForm.phone}
+                      onChange={(e) => setRxForm({ ...rxForm, phone: e.target.value })}
+                      placeholder="10-digit mobile number"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-[#018AAE] focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Prescription File (Image or PDF)
+                  </label>
+                  <label className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-dashed border-[#9BDCEB] bg-[#F5FBFE] cursor-pointer hover:bg-[#ECF8FC] transition-colors">
+                    <Upload className="w-7 h-7 text-[#018AAE]" />
+                    <span className="text-xs font-bold text-[#0B2545]">
+                      {rxForm.fileName || 'Click to choose prescription image or PDF'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={(e) =>
+                        setRxForm({
+                          ...rxForm,
+                          fileName: e.target.files?.[0]?.name || ''
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">Notes (Optional)</label>
+                  <textarea
+                    rows={2}
+                    value={rxForm.notes}
+                    onChange={(e) => setRxForm({ ...rxForm, notes: e.target.value })}
+                    placeholder="Any specific instructions or delivery notes..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-[#018AAE] focus:outline-hidden"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={rxSubmitting}
+                  className="w-full py-3 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  {rxSubmitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                  <span>Submit Medicine Request</span>
+                </button>
+              </form>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 5. TRACK PHARMACY REQUEST / PAYMENT SUCCESSFUL VIEW (EXACT MATCH TO REFERENCE) */}
+      {activeMode === 'track' && completedOrder && (
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20 space-y-5">
+          {/* 6-Step Horizontal Progress Bar */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm px-4 sm:px-8 py-4 overflow-x-auto">
+            <div className="grid grid-cols-6 items-start relative min-w-[640px]">
+              <div className="absolute left-[8%] right-[8%] top-4 h-0.5 bg-slate-200 z-0">
+                <div className="h-full bg-[#018AAE] rounded-full" style={{ width: '60%' }} />
+              </div>
+
+              {[
+                { label: 'Request\nSubmitted', time: completedOrder.paidAt, status: 'done' },
+                { label: 'Under Review\n(Pharmacy)', time: completedOrder.paidAt, status: 'done' },
+                { label: 'Approved', time: completedOrder.paidAt, status: 'done' },
+                { label: 'Payment Done', time: completedOrder.paidAt, status: 'active' },
+                { label: 'Out for Delivery', time: 'Pending', status: 'pending' },
+                { label: 'Delivered', time: 'Pending', status: 'pending' }
+              ].map((st, idx) => (
+                <div key={idx} className="relative z-10 flex flex-col items-center text-center px-1">
+                  {st.status === 'active' ? (
+                    <div className="w-8 h-8 rounded-full bg-[#018AAE] text-white flex items-center justify-center font-black text-sm shadow-sm ring-4 ring-[#B6EEF6]">
+                      ₹
+                    </div>
+                  ) : st.status === 'done' ? (
+                    <div className="w-8 h-8 rounded-full bg-[#018AAE] text-white flex items-center justify-center shadow-xs ring-4 ring-white">
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    </div>
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-400 flex items-center justify-center ring-4 ring-white">
+                      {idx === 4 ? (
+                        <Truck className="w-4 h-4" />
+                      ) : (
+                        <Check className="w-4 h-4" />
+                      )}
+                    </div>
+                  )}
+
+                  <span
+                    className={`text-[11px] mt-1.5 leading-tight whitespace-pre-line font-bold ${
+                      st.status === 'pending' ? 'text-slate-500' : 'text-[#0B2545]'
+                    }`}
+                  >
+                    {st.label}
+                  </span>
+                  <span className="text-[10px] text-slate-500 mt-0.5">{st.time}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Main White Payment Successful Card */}
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
+            {/* Green Check Emblem */}
+            <div className="text-center space-y-2">
+              <div className="inline-flex items-center justify-center gap-3">
+                <span className="text-[#10B958] font-black text-xl select-none leading-none">
+                  ╲<br />—<br />╱
+                </span>
+                <div className="w-16 h-16 rounded-full bg-[#10B958] text-white flex items-center justify-center shadow-lg shadow-emerald-500/25">
+                  <Check className="w-9 h-9 stroke-[3]" />
+                </div>
+                <span className="text-[#10B958] font-black text-xl select-none leading-none">
+                  ╱<br />—<br />╲
+                </span>
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-serif font-black text-[#0B2545]">
+                Payment Successful!
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                Your payment of{' '}
+                <span className="font-bold text-[#0B2545]">
+                  ₹{completedOrder.totalAmount.toFixed(2)}
+                </span>{' '}
+                has been received.
+              </p>
+            </div>
+
+            {/* 2-Column Details Boxes */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Left Box: Selected Medicines */}
+              <div className="rounded-2xl bg-[#EEF7FC] border border-[#D4EBF5] p-5 flex flex-col justify-between space-y-4">
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2 text-sm font-black text-[#0B2545]">
+                    <Pill className="w-4 h-4 text-[#018AAE]" />
+                    <span>Selected Medicines ({completedOrder.items.length})</span>
+                  </div>
+
+                  <div className="space-y-1.5 text-xs sm:text-sm text-[#0B2545]">
+                    {completedOrder.items.map((item) => (
+                      <div key={item._id} className="flex items-center justify-between gap-2">
+                        <span className="font-medium">
+                          &bull; {item.name} &ndash; {item.qty}{' '}
+                          {item.qty === 1 ? 'Strip' : 'Strips'}
+                        </span>
+                        <span className="font-bold shrink-0">
+                          ₹ {((item.price || 0) * item.qty).toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-[#CBE4F0] flex items-center justify-between">
+                  <span className="text-sm font-black text-[#0B2545]">Total Amount</span>
+                  <span className="text-lg font-black text-[#0B2545]">
+                    ₹ {completedOrder.totalAmount.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Box: Pickup Address & Pickup Time */}
+              <div className="rounded-2xl bg-[#EEF7FC] border border-[#D4EBF5] p-5 space-y-4">
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-5 h-5 text-[#018AAE] shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-sm font-black text-[#0B2545]">Pickup Address</h4>
+                    <p className="text-xs sm:text-sm text-slate-700 font-medium mt-0.5 leading-relaxed">
+                      {completedOrder.address}
+                      {completedOrder.pinCode ? `, ${completedOrder.pinCode}` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Clock className="w-5 h-5 text-[#018AAE] shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-sm font-black text-[#0B2545]">Pickup Time</h4>
+                    <p className="text-xs sm:text-sm text-slate-700 font-medium mt-0.5 leading-relaxed">
+                      Mon - Sat: 9:00 AM - 7:00 PM
+                      <br />
+                      (Sunday Closed)
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Action Button: View Full Receipt */}
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={handleViewFullReceipt}
+                className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-black shadow-md shadow-sky-600/20 transition-all active:scale-95 cursor-pointer"
+              >
+                <FileText className="w-4 h-4" />
+                <span>View Full Receipt</span>
+                <span>&rsaquo;</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 6. PATIENT DETAILS & CHECKOUT MODAL (ONLY UPI + EMAIL OTP VERIFICATION) */}
+      {checkoutModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden my-4">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Pill className="w-5 h-5 text-[#018AAE]" />
+                <h3 className="text-base sm:text-lg font-black text-[#0B2545]">
+                  {checkoutStep === 'otp'
+                    ? 'Verify Email OTP for UPI Payment'
+                    : 'Patient Details & Checkout'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => !checkoutSubmitting && setCheckoutModalOpen(false)}
+                className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {checkoutStep === 'otp' ? (
+              <form onSubmit={handleCheckoutVerifyAndPay} className="p-6 sm:p-8 space-y-5 text-center max-w-md mx-auto">
+                <div className="space-y-1">
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Enter the 6-digit Email OTP sent to{' '}
+                    <strong className="text-[#018AAE]">{checkoutForm.email}</strong> to confirm your UPI payment of{' '}
+                    <strong className="text-[#0B2545]">₹{totalOrderAmount.toFixed(2)}</strong>.
+                  </p>
+                </div>
+
+                {demoPaymentOtp && (
+                  <div className="p-2.5 bg-[#E8F8FA] border border-[#BCEEF5] rounded-xl text-xs text-[#006680] flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <KeyRound className="w-4 h-4" />
+                      Demo OTP:
+                    </span>
+                    <span className="font-mono font-black bg-white px-2.5 py-0.5 rounded border border-[#BCEEF5]">
+                      {demoPaymentOtp}
+                    </span>
+                  </div>
+                )}
+
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={paymentOtpInput}
+                  onChange={(e) => setPaymentOtpInput(e.target.value.replace(/\D/g, ''))}
+                  placeholder="• • • • • •"
+                  className="w-48 mx-auto text-center font-mono text-2xl tracking-[0.35em] px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-[#018AAE] focus:outline-hidden"
+                />
+
+                <div className="flex items-center justify-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutStep('details')}
+                    className="px-5 py-2.5 rounded-full border border-slate-300 text-xs font-bold text-slate-700 cursor-pointer"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={checkoutSubmitting || paymentOtpInput.length < 6}
+                    className="px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {checkoutSubmitting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4" />
+                    )}
+                    <span>Verify OTP &amp; Complete Payment</span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              /* Modal Form: Patient Details + UPI Only */
+              <form onSubmit={handleCheckoutSendOtp} className="p-5 sm:p-6 space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+                  {/* Left Column: Patient Information */}
+                  <div className="md:col-span-6 bg-[#F7FBFE] rounded-2xl border border-slate-200/80 p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-black text-[#0B2545] pb-1.5 border-b border-slate-200/70">
+                      <User className="w-4 h-4 text-[#018AAE]" />
+                      <span>Patient Information</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                          First Name <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={checkoutForm.firstName}
+                          onChange={(e) =>
+                            setCheckoutForm({ ...checkoutForm, firstName: e.target.value })
+                          }
+                          placeholder="First name"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:border-[#018AAE] focus:outline-hidden"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                          Last Name <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={checkoutForm.lastName}
+                          onChange={(e) =>
+                            setCheckoutForm({ ...checkoutForm, lastName: e.target.value })
+                          }
+                          placeholder="Last name"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:border-[#018AAE] focus:outline-hidden"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                          Mobile Number <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          maxLength={10}
+                          value={checkoutForm.phone}
+                          onChange={(e) =>
+                            setCheckoutForm({
+                              ...checkoutForm,
+                              phone: e.target.value.replace(/\D/g, '')
+                            })
+                          }
+                          placeholder="10-digit number"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:border-[#018AAE] focus:outline-hidden"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                          Email Address <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={checkoutForm.email}
+                          onChange={(e) =>
+                            setCheckoutForm({ ...checkoutForm, email: e.target.value })
+                          }
+                          placeholder="email@example.com"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:border-[#018AAE] focus:outline-hidden"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                        Aadhaar Number <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={14}
+                        value={checkoutForm.aadhaar}
+                        onChange={(e) =>
+                          setCheckoutForm({ ...checkoutForm, aadhaar: e.target.value })
+                        }
+                        placeholder="1234 5678 9012"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:border-[#018AAE] focus:outline-hidden"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                          Blood Group <span className="text-rose-500">*</span>
+                        </label>
+                        <select
+                          value={checkoutForm.bloodGroup}
+                          onChange={(e) =>
+                            setCheckoutForm({ ...checkoutForm, bloodGroup: e.target.value })
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold focus:border-[#018AAE] focus:outline-hidden"
+                        >
+                          {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((bg) => (
+                            <option key={bg} value={bg}>
+                              {bg}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                          Pin Code <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          maxLength={6}
+                          value={checkoutForm.pinCode}
+                          onChange={(e) =>
+                            setCheckoutForm({
+                              ...checkoutForm,
+                              pinCode: e.target.value.replace(/\D/g, '')
+                            })
+                          }
+                          placeholder="110086"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:border-[#018AAE] focus:outline-hidden"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                        Address <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={checkoutForm.address}
+                        onChange={(e) =>
+                          setCheckoutForm({ ...checkoutForm, address: e.target.value })
+                        }
+                        placeholder="House / Street, City, State"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:border-[#018AAE] focus:outline-hidden"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Right Column: Order Summary + UPI Online Only */}
+                  <div className="md:col-span-6 space-y-4">
+                    <div className="bg-[#F7FBFE] rounded-2xl border border-slate-200/80 p-4 space-y-3">
+                      <div className="flex items-center gap-2 text-sm font-black text-[#0B2545] pb-1.5 border-b border-slate-200/70">
+                        <ShoppingCart className="w-4 h-4 text-[#018AAE]" />
+                        <span>Order Summary</span>
+                      </div>
+
+                      <div className="grid grid-cols-[1fr_40px_65px] text-[11px] font-bold text-slate-500 pb-1 border-b border-slate-200/60">
+                        <span>Medicine Name</span>
+                        <span className="text-center">Qty</span>
+                        <span className="text-right">Price</span>
+                      </div>
+
+                      <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
+                        {cart.map((c, idx) => (
+                          <div
+                            key={c._id}
+                            className="grid grid-cols-[1fr_40px_65px] items-center text-xs"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <img
+                                src={
+                                  c.image ||
+                                  (idx % 2 === 0
+                                    ? '/assets/images/med_box_blue.jpg'
+                                    : '/assets/images/med_bottle_orange.jpg')
+                                }
+                                alt={c.name}
+                                className="w-7 h-7 rounded bg-white border border-slate-200 object-contain shrink-0"
+                              />
+                              <span className="font-bold text-[#0B2545] truncate">{c.name}</span>
+                            </div>
+                            <span className="text-center font-semibold text-slate-700">{c.qty}</span>
+                            <span className="text-right font-bold text-[#0B2545]">
+                              ₹{((c.price || 0) * c.qty).toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between">
+                        <span className="text-xs sm:text-sm font-black text-[#0B2545]">
+                          Total Amount
+                        </span>
+                        <span className="text-base sm:text-lg font-black text-[#018AAE]">
+                          ₹{totalOrderAmount.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Mode of Payment: UPI Online Only */}
+                    <div className="space-y-2">
+                      <label className="text-xs font-black text-[#0B2545] block">
+                        Mode of Payment <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="rounded-2xl p-3.5 border-2 border-[#018AAE] bg-[#F2FAFD] flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-4 h-4 rounded-full border border-[#018AAE] flex items-center justify-center">
+                            <span className="w-2.5 h-2.5 rounded-full bg-[#018AAE]" />
+                          </span>
+                          <span className="text-xs sm:text-sm font-black text-[#0B2545]">
+                            UPI Online
+                          </span>
+                        </div>
+                        <span className="text-sm font-black italic text-[#018AAE]">
+                          UPI<span className="text-emerald-600">▸</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Submit Order Button */}
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="submit"
+                    disabled={checkoutSubmitting}
+                    className="px-8 py-3 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-sm font-black shadow-md shadow-[#018AAE]/25 inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {checkoutSubmitting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Send className="w-4 h-4" />
+                    )}
+                    <span>Pay via UPI &amp; Verify Email</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </form>
             )}
           </div>
         </div>

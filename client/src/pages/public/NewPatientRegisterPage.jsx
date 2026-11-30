@@ -657,14 +657,14 @@ export const NewPatientRegisterPage = () => {
                 {/* Journey Step 2 */}
                 <div className="relative flex items-start gap-3">
                   <div className="w-7 h-7 rounded-full bg-[#006680] flex items-center justify-center text-white shrink-0 z-10 shadow-2xs">
-                    <Phone className="w-3.5 h-3.5" />
+                    <Mail className="w-3.5 h-3.5" />
                   </div>
                   <div className="space-y-0.5 pt-0.5">
                     <h3 className="text-xs font-bold text-slate-900">
-                      2. Verify your mobile
+                      2. Verify your email
                     </h3>
                     <p className="text-[11px] text-slate-500 leading-snug">
-                      Use the SMS OTP sent to your mobile number to complete registration.
+                      Use the Email OTP sent to your email address to complete registration.
                     </p>
                   </div>
                 </div>
@@ -1007,16 +1007,18 @@ export const NewPatientRegisterPage = () => {
             ) : (
               /* ---------------- STEP 2: SMS OTP VERIFICATION ---------------- */
               <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 flex flex-col justify-between h-full animate-in fade-in duration-200">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-100">
                   <button
                     type="button"
                     onClick={() => setCurrentStep(1)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#006680] transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#006680] transition-colors text-left leading-tight cursor-pointer"
                   >
-                    <ArrowLeft className="w-4 h-4" />
+                    <ArrowLeft className="w-4 h-4 shrink-0" />
                     <span>Back to Personal &amp; Address Details</span>
                   </button>
-                  <span className="text-xs font-bold text-[#006680]">Step 2 of 2</span>
+                  <span className="text-xs font-bold text-[#006680] whitespace-nowrap shrink-0">
+                    Step 2 of 2
+                  </span>
                 </div>
 
                 <div className="text-center space-y-1.5 my-auto py-3">

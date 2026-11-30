@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import Patient from '../models/Patient.js';
@@ -11,8 +12,12 @@ const JWT_SECRET = process.env.JWT_SECRET || 'brahm_shakti_hospital_jwt_secret_k
 // Map: cleanEmail -> { otp, expiresAt, patientName, uhid, type }
 const otpStore = new Map();
 
-const generate6DigitOtp = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+const generate6DigitOtp = (previousOtp = '') => {
+  let nextOtp = '';
+  do {
+    nextOtp = crypto.randomInt(100000, 1000000).toString();
+  } while (nextOtp === previousOtp);
+  return nextOtp;
 };
 
 const isValidEmail = (email = '') => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -82,7 +87,8 @@ export const sendOtp = async (req, res) => {
       patientName = req.body.name;
     }
 
-    const otp = generate6DigitOtp();
+    const previousEntry = otpStore.get(cleanEmail);
+    const otp = generate6DigitOtp(previousEntry?.otp || '');
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
     otpStore.set(cleanEmail, {
@@ -103,13 +109,22 @@ export const sendOtp = async (req, res) => {
       uhid
     });
 
+    if (!emailResult?.success) {
+      otpStore.delete(cleanEmail);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send Email OTP via Nodemailer.',
+        error: emailResult?.error || 'SMTP delivery failed'
+      });
+    }
+
     return res.status(200).json({
       success: true,
       message: `Verification OTP has been sent to ${cleanEmail}`,
       email: cleanEmail,
       expiresInMinutes: 10,
-      simulated: Boolean(emailResult?.simulated),
-      demoOtp: process.env.NODE_ENV !== 'production' || emailResult?.simulated ? otp : undefined
+      simulated: Boolean(emailResult?.previewUrl),
+      demoOtp: emailResult?.previewUrl ? otp : undefined
     });
   } catch (error) {
     console.error('[sendOtp] Error:', error);
