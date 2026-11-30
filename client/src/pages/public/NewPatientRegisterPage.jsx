@@ -582,10 +582,10 @@ export const NewPatientRegisterPage = () => {
           </div>
 
           {/* Right: 2-Step Stepper */}
-          <div className="inline-flex items-center gap-2.5 bg-white/85 backdrop-blur-xs border border-[#BCEEF5] rounded-full px-3 py-1 shadow-2xs w-fit lg:ml-auto">
-            <div className="flex items-center gap-1.5">
+          <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2.5 bg-white/85 backdrop-blur-xs border border-[#BCEEF5] rounded-full px-2.5 sm:px-3 py-1.5 sm:py-1 shadow-2xs w-full sm:w-fit max-w-full min-w-0 lg:ml-auto">
+            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
               <span
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center text-[10px] sm:text-[11px] font-bold shrink-0 ${
                   currentStep >= 1
                     ? 'bg-[#006680] text-white'
                     : 'bg-slate-200 text-slate-600'
@@ -593,16 +593,16 @@ export const NewPatientRegisterPage = () => {
               >
                 1
               </span>
-              <span className={`text-xs font-bold whitespace-nowrap ${currentStep === 1 ? 'text-[#006680]' : 'text-slate-600'}`}>
+              <span className={`text-[10px] sm:text-xs font-bold leading-tight truncate sm:whitespace-nowrap ${currentStep === 1 ? 'text-[#006680]' : 'text-slate-600'}`}>
                 Personal &amp; Address Details
               </span>
             </div>
 
-            <div className="w-8 sm:w-12 h-0.5 bg-slate-300"></div>
+            <div className="w-3 sm:w-12 h-0.5 bg-slate-300 shrink-0"></div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
               <span
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center text-[10px] sm:text-[11px] font-bold shrink-0 ${
                   currentStep === 2
                     ? 'bg-[#006680] text-white ring-2 ring-[#006680]/20'
                     : 'bg-slate-200 text-slate-600'
@@ -610,7 +610,7 @@ export const NewPatientRegisterPage = () => {
               >
                 2
               </span>
-              <span className={`text-xs whitespace-nowrap ${currentStep === 2 ? 'font-bold text-[#006680]' : 'font-medium text-slate-500'}`}>
+              <span className={`text-[10px] sm:text-xs leading-tight truncate sm:whitespace-nowrap ${currentStep === 2 ? 'font-bold text-[#006680]' : 'font-medium text-slate-500'}`}>
                 SMS OTP Verification
               </span>
             </div>
@@ -992,17 +992,8 @@ export const NewPatientRegisterPage = () => {
                     </div>
                   </div>
 
-                  {/* Bottom Action Row (Save & continue later + Verify email & continue) */}
-                  <div className="pt-1 flex items-center justify-end gap-5">
-                    <button
-                      type="button"
-                      onClick={() => navigate('/bookappointment/patient-type')}
-                      className="inline-flex items-center gap-1.5 text-xs text-slate-600 font-medium hover:text-[#006680] transition-colors cursor-pointer"
-                    >
-                      <Clock className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Save and continue later</span>
-                    </button>
-
+                  {/* Bottom Action Row */}
+                  <div className="pt-1 flex items-center justify-end">
                     <button
                       type="submit"
                       className="px-5 py-2 rounded-lg bg-[#006680] hover:bg-[#005266] text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
