@@ -465,7 +465,7 @@ export const PharmacyPage = ({ mode = 'landing' }) => {
       setCheckoutModalOpen(false);
       setCheckoutStep('details');
       setCart([]);
-      navigate('/pharmacy/track');
+      navigate('/pharmacy/payment-success');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       toast.error(err.response?.data?.message || 'OTP verification failed.');

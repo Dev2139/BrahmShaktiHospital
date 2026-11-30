@@ -115,6 +115,7 @@ export default function App() {
           <Route path="/pharmacy/medicines" element={<PharmacyPage mode="search" />} />
           <Route path="/pharmacy/upload-prescription" element={<PharmacyPage mode="upload" />} />
           <Route path="/pharmacy/track" element={<PharmacyPage mode="track" />} />
+          <Route path="/pharmacy/payment-success" element={<PharmacyPage mode="track" />} />
           <Route path="/facilities" element={<FacilitiesPage />} />
           <Route path="/lab-results" element={<LabResultsPage />} />
           <Route path="/search" element={<SearchPage />} />
