@@ -35,8 +35,8 @@ export const PatientTypePage = () => {
   // Preserve consultation booking parameters
   const queryString = searchParams.toString() ? `?${searchParams.toString()}` : '';
 
-  // Registered Patient Email OTP State
-  const [registeredEmail, setRegisteredEmail] = useState('');
+  // Registered Patient SMS OTP State
+  const [registeredPhone, setRegisteredPhone] = useState('');
   const [registeredOtp, setRegisteredOtp] = useState('');
   const [enteredOtp, setEnteredOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -57,15 +57,15 @@ export const PatientTypePage = () => {
 
   const handleSendRegisteredOtp = async (e) => {
     e.preventDefault();
-    const cleanEmail = registeredEmail.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      toast.error('Please enter a valid email address.');
+    const cleanPhone = registeredPhone.replace(/\D/g, '').slice(-10);
+    if (cleanPhone.length !== 10) {
+      toast.error('Please enter a valid 10-digit mobile number.');
       return;
     }
     setSendingOtp(true);
     try {
       const res = await api.post('/auth/send-otp', {
-        email: cleanEmail,
+        phone: cleanPhone,
         type: 'registered_patient'
       });
 
@@ -76,18 +76,18 @@ export const PatientTypePage = () => {
         setOtpSent(true);
         setOtpTimer(60);
         setEnteredOtp('');
-        toast.success(`Verification OTP sent to ${cleanEmail}`);
+        toast.success(`SMS Verification OTP sent to +91 ${cleanPhone}`);
       }
     } catch (err) {
       console.error('Send OTP error:', err);
       if (err.response?.status === 404 || err.response?.data?.userNotFound) {
         toast.error(
           err.response?.data?.message ||
-            'No registered patient account found with this email. Please register as a new patient.',
+            'No registered patient account found with this mobile number. Please register as a new patient.',
           { duration: 5500 }
         );
       } else {
-        toast.error(err.response?.data?.message || 'Failed to dispatch email OTP. Please try again.');
+        toast.error(err.response?.data?.message || 'Failed to dispatch SMS OTP. Please try again.');
       }
     } finally {
       setSendingOtp(false);
@@ -95,10 +95,10 @@ export const PatientTypePage = () => {
   };
 
   const handleResendRegisteredOtp = async () => {
-    const cleanEmail = registeredEmail.trim().toLowerCase();
+    const cleanPhone = registeredPhone.replace(/\D/g, '').slice(-10);
     try {
       const res = await api.post('/auth/send-otp', {
-        email: cleanEmail,
+        phone: cleanPhone,
         type: 'registered_patient'
       });
       if (res.data?.success) {
@@ -106,10 +106,10 @@ export const PatientTypePage = () => {
           setRegisteredOtp(res.data.demoOtp);
         }
         setOtpTimer(60);
-        toast.success(`New OTP sent to ${cleanEmail}`);
+        toast.success(`New SMS OTP sent to +91 ${cleanPhone}`);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to resend OTP.');
+      toast.error(err.response?.data?.message || 'Failed to resend SMS OTP.');
     }
   };
 
@@ -122,17 +122,17 @@ export const PatientTypePage = () => {
 
     setVerifyingOtp(true);
     try {
-      const cleanEmail = registeredEmail.trim().toLowerCase();
+      const cleanPhone = registeredPhone.replace(/\D/g, '').slice(-10);
       const res = await api.post('/auth/verify-otp', {
-        email: cleanEmail,
+        phone: cleanPhone,
         otp: enteredOtp.trim(),
         type: 'registered_patient'
       });
 
       if (res.data?.success) {
         const patientUser = res.data.user || {
-          name: cleanEmail.split('@')[0],
-          email: cleanEmail,
+          name: `Patient (${cleanPhone})`,
+          phone: `+91-${cleanPhone}`,
           role: 'patient',
           uhid: 'BSH-2026-001'
         };
@@ -156,7 +156,7 @@ export const PatientTypePage = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col font-sans selection:bg-[#018AAE] selection:text-white bg-[#E9F8FA] w-full max-w-full overflow-x-hidden min-w-0">
+    <div className="min-h-screen flex flex-col font-sans selection:bg-[#018AAE] selection:text-white bg-[#E9F8FA] w-full max-w-full overflow-x-clip min-w-0">
       {/* -------------------- 1. EXACT NAVBAR (UNCHANGED AS REQUESTED) -------------------- */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
@@ -274,7 +274,7 @@ export const PatientTypePage = () => {
       </header>
 
       {/* -------------------- 2. MAIN CONTAINER WITH UNIFIED HIGH-RES MEDICAL WALLPAPER -------------------- */}
-      <main className="relative flex-1 flex items-center justify-center py-8 sm:py-12 lg:py-16 px-4 overflow-hidden">
+      <main className="relative flex-1 flex items-center justify-center py-3 sm:py-5 px-4 overflow-hidden">
         
         {/* Unified 2560x1440 Generated Medical Stethoscope & Cyan Wave Wallpaper */}
         {/* Real Photographic Medical Background with Cyan Curves */}
@@ -291,14 +291,14 @@ export const PatientTypePage = () => {
         {/* (Exact match to Laptop/Desktop View, Tablet View & Mobile View in image) */}
         {/* ========================================================================= */}
         {viewMode === 'selection' ? (
-          <div className="relative z-10 w-full max-w-5xl mx-auto space-y-4">
+          <div className="relative z-10 w-full max-w-5xl mx-auto">
             
             {/* Main Outer Floating Frame (Matches White Glass/Card container) */}
-            <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 lg:p-12 border border-white shadow-xl shadow-[#018AAE]/10 space-y-8">
+            <div className="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-7 lg:p-8 border border-white shadow-xl shadow-[#018AAE]/10 space-y-5">
               
               {/* Header Title & Subtitle */}
               <div className="text-center space-y-1">
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#018AAE] tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-black text-[#018AAE] tracking-tight">
                   Book an Appointment
                 </h1>
                 <p className="text-xs sm:text-sm font-semibold text-slate-700">
@@ -307,22 +307,22 @@ export const PatientTypePage = () => {
               </div>
 
               {/* 2-Column Choice Cards (Matches Left & Right cards in reference image) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 max-w-3xl mx-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 max-w-3xl mx-auto">
                 
                 {/* 1. REGISTERED PATIENT CARD */}
-                <div className="relative bg-white rounded-2xl border-2 border-slate-200/90 hover:border-[#018AAE] p-6 sm:p-7 flex flex-col items-center text-center space-y-4 transition-all shadow-xs hover:shadow-md group">
+                <div className="relative bg-white rounded-2xl border-2 border-slate-200/90 hover:border-[#018AAE] p-5 sm:p-6 flex flex-col items-center text-center space-y-3 transition-all shadow-xs hover:shadow-md group">
                   {/* Icon Circle */}
-                  <div className="w-16 h-16 rounded-full bg-[#E9F8FA] border border-[#B6EEF6] flex items-center justify-center text-[#018AAE] shadow-2xs group-hover:scale-105 transition-transform">
-                    <User className="w-7 h-7" />
+                  <div className="w-14 h-14 rounded-full bg-[#E9F8FA] border border-[#B6EEF6] flex items-center justify-center text-[#018AAE] shadow-2xs group-hover:scale-105 transition-transform">
+                    <User className="w-6 h-6" />
                   </div>
 
                   {/* Title & Description */}
-                  <div className="space-y-1.5 flex-1">
+                  <div className="space-y-1 flex-1">
                     <h2 className="text-base sm:text-lg font-black text-slate-900 group-hover:text-[#018AAE] transition-colors">
                       Registered Patient
                     </h2>
                     <p className="text-xs text-slate-500 leading-relaxed">
-                      I have already registered with Brahm Shakti Hospital. Fast sign-in via Email OTP.
+                      I have already registered with Brahm Shakti Hospital. Fast sign-in via SMS OTP.
                     </p>
                   </div>
 
@@ -333,7 +333,7 @@ export const PatientTypePage = () => {
                       setViewMode('verification');
                       setOtpSent(false);
                     }}
-                    className="w-full py-3 rounded-xl bg-[#018AAE] hover:bg-[#007595] active:scale-[0.99] text-white text-xs sm:text-sm font-black transition-all shadow-md shadow-[#018AAE]/25 flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-[#018AAE] hover:bg-[#007595] active:scale-[0.99] text-white text-xs sm:text-sm font-black transition-all shadow-md shadow-[#018AAE]/25 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>Registered Patient</span>
                     <span>&rarr;</span>
@@ -341,26 +341,26 @@ export const PatientTypePage = () => {
                 </div>
 
                 {/* 2. NEW PATIENT CARD */}
-                <div className="relative bg-white rounded-2xl border-2 border-slate-200/90 hover:border-[#018AAE] p-6 sm:p-7 flex flex-col items-center text-center space-y-4 transition-all shadow-xs hover:shadow-md group">
+                <div className="relative bg-white rounded-2xl border-2 border-slate-200/90 hover:border-[#018AAE] p-5 sm:p-6 flex flex-col items-center text-center space-y-3 transition-all shadow-xs hover:shadow-md group">
                   {/* Icon Circle */}
-                  <div className="w-16 h-16 rounded-full bg-[#E9F8FA] border border-[#B6EEF6] flex items-center justify-center text-[#018AAE] shadow-2xs group-hover:scale-105 transition-transform">
-                    <UserPlus className="w-7 h-7" />
+                  <div className="w-14 h-14 rounded-full bg-[#E9F8FA] border border-[#B6EEF6] flex items-center justify-center text-[#018AAE] shadow-2xs group-hover:scale-105 transition-transform">
+                    <UserPlus className="w-6 h-6" />
                   </div>
 
                   {/* Title & Description */}
-                  <div className="space-y-1.5 flex-1">
+                  <div className="space-y-1 flex-1">
                     <h2 className="text-base sm:text-lg font-black text-slate-900 group-hover:text-[#018AAE] transition-colors">
                       New Patient
                     </h2>
                     <p className="text-xs text-slate-500 leading-relaxed">
-                      First visit to Brahm Shakti Hospital. Quick registration with Email OTP (No payment required).
+                      First visit to Brahm Shakti Hospital. Quick registration with SMS OTP (No payment required).
                     </p>
                   </div>
 
                   {/* Action Button: Navigates to New Patient Registration */}
                   <Link
                     to={`/bookappointment/new-patient${queryString}`}
-                    className="w-full py-3 rounded-xl bg-[#018AAE] hover:bg-[#007595] active:scale-[0.99] text-white text-xs sm:text-sm font-black transition-all shadow-md shadow-[#018AAE]/25 flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-[#018AAE] hover:bg-[#007595] active:scale-[0.99] text-white text-xs sm:text-sm font-black transition-all shadow-md shadow-[#018AAE]/25 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>New Patient</span>
                     <span>&rarr;</span>
@@ -370,7 +370,7 @@ export const PatientTypePage = () => {
               </div>
 
               {/* Trust & Security Bullet Points (Matches right side under stethoscope in image) */}
-              <div className="pt-2 max-w-md mx-auto space-y-2 text-xs font-semibold text-slate-700">
+              <div className="pt-1 max-w-md mx-auto space-y-1.5 text-xs font-semibold text-slate-700">
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-4 rounded-full bg-[#018AAE] text-white flex items-center justify-center shrink-0">
                     <CheckCircle2 className="w-3 h-3" />
@@ -397,17 +397,17 @@ export const PatientTypePage = () => {
                 </div>
               </div>
 
-            </div>
+              {/* Back to Slot & Doctor Selection link inside card bottom */}
+              <div className="text-center pt-3 border-t border-slate-100">
+                <Link
+                  to={`/bookappointment${queryString}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#018AAE] transition-colors"
+                >
+                  <span>&larr;</span>
+                  <span>Back to Slot &amp; Doctor Selection</span>
+                </Link>
+              </div>
 
-            {/* Back to Slot & Doctor Selection link */}
-            <div className="text-center pt-1">
-              <Link
-                to={`/bookappointment${queryString}`}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#018AAE] transition-colors"
-              >
-                <span>&larr;</span>
-                <span>Back to Slot &amp; Doctor Selection</span>
-              </Link>
             </div>
 
           </div>
@@ -435,15 +435,15 @@ export const PatientTypePage = () => {
               </div>
             </div>
 
-            {/* Icon Circle (Mail Icon in Soft Cyan Circle matching reference) */}
+            {/* Icon Circle (Phone Icon in Soft Cyan Circle matching reference) */}
             <div className="pt-6 pb-2 flex justify-center">
               <div className="w-14 h-14 rounded-full bg-[#E9F8FA] border border-[#B6EEF6] flex items-center justify-center text-[#018AAE] shadow-2xs">
-                <Mail className="w-6 h-6 stroke-[1.8]" />
+                <Phone className="w-6 h-6 stroke-[1.8]" />
               </div>
             </div>
 
             {!otpSent ? (
-              /* ================= PHASE 1: EMAIL ADDRESS INPUT ================= */
+              /* ================= PHASE 1: MOBILE NUMBER INPUT ================= */
               <div className="space-y-6 pt-1">
                 {/* Title & Subtitle */}
                 <div className="text-center space-y-1.5">
@@ -451,32 +451,34 @@ export const PatientTypePage = () => {
                     Registered Patient Verification
                   </h1>
                   <p className="text-xs sm:text-[13px] text-slate-500 font-medium">
-                    Enter your registered email address to receive an instant verification OTP.
+                    Enter your registered mobile number to receive an instant SMS verification OTP.
                   </p>
                 </div>
 
                 {/* Form */}
                 <form onSubmit={handleSendRegisteredOtp} className="space-y-5">
-                  {/* Registered Email Field */}
+                  {/* Registered Mobile Number Field */}
                   <div className="space-y-1.5">
                     <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 block">
-                      REGISTERED EMAIL ADDRESS *
+                      REGISTERED MOBILE NUMBER *
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <Mail className="w-4 h-4" />
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 gap-1.5">
+                        <Phone className="w-4 h-4 text-slate-400" />
+                        <span className="text-xs font-bold text-slate-600 border-r border-slate-200 pr-2">+91</span>
                       </div>
                       <input
-                        type="email"
+                        type="tel"
                         required
-                        value={registeredEmail}
-                        onChange={(e) => setRegisteredEmail(e.target.value)}
-                        placeholder="e.g. patient@brahmshaktihospital.com"
-                        className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-white text-slate-800 focus:border-[#018AAE] focus:ring-2 focus:ring-[#018AAE]/15 focus:outline-hidden transition-all shadow-2xs placeholder:text-slate-400"
+                        maxLength={10}
+                        value={registeredPhone}
+                        onChange={(e) => setRegisteredPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="e.g. 9873456780"
+                        className="w-full pl-[76px] pr-3.5 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-white text-slate-800 focus:border-[#018AAE] focus:ring-2 focus:ring-[#018AAE]/15 focus:outline-hidden transition-all shadow-2xs placeholder:text-slate-400"
                       />
                     </div>
                     <p className="text-[11px] text-slate-400 font-medium pt-0.5">
-                      Enter the email address you used during your first registration.
+                      Enter the 10-digit mobile number you used during your first registration.
                     </p>
                   </div>
 
@@ -488,14 +490,14 @@ export const PatientTypePage = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setRegisteredEmail('patient@brahmshaktihospital.com')}
+                      onClick={() => setRegisteredPhone('9873456780')}
                       className="text-[#018AAE] font-extrabold hover:underline cursor-pointer text-left sm:text-right"
                     >
-                      Use patient@brahmshaktihospital.com
+                      Use +91 9873456780
                     </button>
                   </div>
 
-                  {/* Action Button: Send Email OTP */}
+                  {/* Action Button: Send SMS OTP */}
                   <button
                     type="submit"
                     disabled={sendingOtp}
@@ -504,12 +506,12 @@ export const PatientTypePage = () => {
                     {sendingOtp ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Sending Email OTP...</span>
+                        <span>Sending SMS OTP...</span>
                       </>
                     ) : (
                       <>
-                        <Mail className="w-4 h-4" />
-                        <span>Send Email OTP</span>
+                        <Phone className="w-4 h-4" />
+                        <span>Send SMS OTP</span>
                         <span className="font-bold">&rarr;</span>
                       </>
                     )}
@@ -517,15 +519,15 @@ export const PatientTypePage = () => {
                 </form>
               </div>
             ) : (
-              /* ================= PHASE 2: 6-DIGIT OTP VERIFICATION ================= */
+              /* ================= PHASE 2: 6-DIGIT SMS OTP VERIFICATION ================= */
               <div className="space-y-6 pt-1">
                 <div className="text-center space-y-1.5">
                   <h2 className="text-xl sm:text-2xl font-black text-[#0B2545] tracking-tight">
-                    Verify OTP Code
+                    Verify SMS OTP Code
                   </h2>
                   <p className="text-xs text-slate-500">
-                    A 6-digit verification code has been dispatched to:{' '}
-                    <strong className="text-[#018AAE] font-bold">{registeredEmail}</strong>
+                    A 6-digit SMS verification code has been dispatched to:{' '}
+                    <strong className="text-[#018AAE] font-bold">+91 {registeredPhone}</strong>
                   </p>
                 </div>
 
@@ -569,7 +571,7 @@ export const PatientTypePage = () => {
                         onClick={handleResendRegisteredOtp}
                         className="text-[#018AAE] font-bold hover:underline cursor-pointer"
                       >
-                        Resend Email OTP
+                        Resend SMS OTP
                       </button>
                     )}
                   </div>
@@ -598,7 +600,7 @@ export const PatientTypePage = () => {
                       onClick={() => setOtpSent(false)}
                       className="text-xs text-slate-500 hover:text-[#018AAE] font-medium"
                     >
-                      Change Email Address
+                      Change Mobile Number
                     </button>
                   </div>
                 </form>

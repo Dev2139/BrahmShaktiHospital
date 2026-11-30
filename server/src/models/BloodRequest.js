@@ -17,7 +17,19 @@ const bloodRequestSchema = new mongoose.Schema(
     },
     patientGender: {
       type: String,
-      enum: ['Male', 'Female', 'Other', ''],
+      enum: ['Male', 'Female', 'Other', 'Others', ''],
+      default: ''
+    },
+    requesterName: {
+      type: String,
+      default: ''
+    },
+    email: {
+      type: String,
+      default: ''
+    },
+    requiredDate: {
+      type: String,
       default: ''
     },
     patientUid: {
@@ -100,6 +112,27 @@ const bloodRequestSchema = new mongoose.Schema(
       default: ''
     },
     notes: {
+      type: String,
+      default: ''
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['Pending', 'Paid'],
+      default: 'Pending'
+    },
+    transactionId: {
+      type: String,
+      default: ''
+    },
+    paymentMethod: {
+      type: String,
+      default: ''
+    },
+    amountPaid: {
+      type: Number,
+      default: 0
+    },
+    paidAt: {
       type: String,
       default: ''
     }

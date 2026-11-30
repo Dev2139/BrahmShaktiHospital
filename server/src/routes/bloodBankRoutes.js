@@ -10,6 +10,8 @@ import {
   getBloodRequests,
   createBloodRequest,
   updateBloodRequestStatus,
+  recordBloodRequestPayment,
+  trackBloodStatus,
   getBloodDonations,
   submitDonationApplication,
   updateDonationApplicationStatus,
@@ -22,9 +24,11 @@ const router = express.Router();
 
 const BLOOD_STAFF = ['admin', 'superadmin', 'blood_bank_technician'];
 
-// ---- Public: availability, donate application, request submission ----
+// ---- Public: availability, donate application, request submission, payment & tracking ----
 router.get('/inventory', getBloodInventory);
 router.post('/requests', createBloodRequest);
+router.post('/requests/:requestId/payment', recordBloodRequestPayment);
+router.get('/track', trackBloodStatus);
 router.post('/donation-applications', submitDonationApplication);
 
 // ---- Authorized blood bank personnel ----

@@ -318,6 +318,7 @@ export const getBloodRequests = async (req, res, next) => {
 export const createBloodRequest = async (req, res, next) => {
   try {
     const {
+      requesterName, email, requiredDate,
       patientName, patientAge, patientGender, hospitalName, wardOrDepartment, prescribingDoctor,
       bloodGroup, component, unitsNeeded, urgency, contactPhone, notes, prescriptionDocUrl
     } = req.body;
@@ -326,9 +327,12 @@ export const createBloodRequest = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Patient name, blood group, and contact phone are required.' });
     }
 
-    const requestId = `REQ-BLD-${random4()}`;
+    const requestId = `BSH-BR-${new Date().getFullYear()}-${random4()}`;
     const newReq = {
       requestId,
+      requesterName: requesterName || '',
+      email: email || '',
+      requiredDate: requiredDate || '',
       patientName,
       patientAge: patientAge ? Number(patientAge) : null,
       patientGender: patientGender || '',
@@ -336,12 +340,13 @@ export const createBloodRequest = async (req, res, next) => {
       wardOrDepartment: wardOrDepartment || '',
       prescribingDoctor: prescribingDoctor || '',
       bloodGroup,
-      component: component || 'Packed Red Blood Cells',
+      component: component || 'Packed Red Blood Cells (PRBC)',
       unitsNeeded: Number(unitsNeeded) || 1,
-      urgency: urgency || 'Urgent',
+      urgency: urgency || 'Normal',
       contactPhone,
       prescriptionDocUrl: prescriptionDocUrl || '',
       status: 'Submitted',
+      paymentStatus: 'Pending',
       notes: notes || ''
     };
 
@@ -350,7 +355,14 @@ export const createBloodRequest = async (req, res, next) => {
       return res.status(201).json({ success: true, message: 'Blood request submitted for review', data: created });
     }
 
-    inMemoryRequests.unshift({ ...newReq, _id: `req-${Date.now()}`, issuedUnits: 0, allocatedUnits: 0 });
+    inMemoryRequests.unshift({
+      ...newReq,
+      _id: `req-${Date.now()}`,
+      issuedUnits: 0,
+      allocatedUnits: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    });
     return res.status(201).json({ success: true, message: 'Blood request submitted for review', data: inMemoryRequests[0] });
   } catch (error) {
     next(error);
@@ -604,3 +616,254 @@ async function recordDonationCollectionFallback(req, res, next) {
   inMemoryTransactions.push({ bloodGroup, component: 'Whole Blood', type: 'DONATION_IN', units: Number(units), balanceAfter: invItem?.unitsAvailable || Number(units), donationId, ...actor(req), createdAt: new Date().toISOString() });
   return res.status(201).json({ success: true, message: 'Donation recorded and stock credited', data: newDonation });
 }
+
+/* --------------------- Public Payment & Unified Tracking --------------------- */
+
+const formatSplitDateTime = (dateVal) => {
+  const d = dateVal ? new Date(dateVal) : new Date();
+  if (Number.isNaN(d.getTime())) return { date: '', time: '' };
+  return {
+    date: d.toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    }),
+    time: d.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    })
+  };
+};
+
+const buildDonationTrackingPayload = (doc) => {
+  if (!doc) return null;
+  const statusMap = {
+    Submitted: 1,
+    'Under Review': 2,
+    Scheduled: 2,
+    Eligible: 3,
+    Collected: 7,
+    Deferred: 2,
+    Rejected: 2
+  };
+  const activeStep = statusMap[doc.applicationStatus] || 1;
+  const createdTs = formatSplitDateTime(doc.createdAt);
+  const updatedTs = formatSplitDateTime(doc.updatedAt || doc.createdAt);
+  const timestamps = {};
+  for (let i = 1; i <= activeStep; i += 1) {
+    timestamps[i] = i === 1 ? createdTs : updatedTs;
+  }
+
+  let statusTitle = 'Donation\nIn Progress';
+  let statusSubtitle = 'Your blood donation application is being processed.';
+  if (doc.applicationStatus === 'Collected') {
+    statusTitle = 'Donation Completed';
+    statusSubtitle = 'Thank you for your noble contribution!';
+  } else if (doc.applicationStatus === 'Deferred' || doc.applicationStatus === 'Rejected') {
+    statusTitle = `Donation ${doc.applicationStatus}`;
+    statusSubtitle = 'Please contact the Blood Bank team for details.';
+  } else if (doc.applicationStatus === 'Scheduled') {
+    statusTitle = 'Appointment Scheduled';
+    statusSubtitle = doc.scheduledDonationDate
+      ? `Scheduled for ${doc.scheduledDonationDate}`
+      : 'Your donation appointment is confirmed.';
+  }
+
+  return {
+    donationId: doc.donationId,
+    donorName: doc.donorName,
+    donorPhone: doc.donorPhone,
+    bloodGroup: doc.bloodGroup,
+    applicationStatus: doc.applicationStatus,
+    activeStep,
+    statusTitle,
+    statusSubtitle,
+    timestamps
+  };
+};
+
+const buildRequestTrackingPayload = (doc) => {
+  if (!doc) return null;
+  let activeStep = 1;
+  if (doc.status === 'Under Review') activeStep = 2;
+  if (['Partially Available', 'Available'].includes(doc.status)) activeStep = 3;
+  if (doc.status === 'Approved') activeStep = doc.paymentStatus === 'Paid' ? 5 : 4;
+  if (doc.paymentStatus === 'Paid' && activeStep < 5) activeStep = 5;
+  if (doc.status === 'Issued') activeStep = 6;
+  if (doc.status === 'Completed') activeStep = 7;
+
+  const createdTs = formatSplitDateTime(doc.createdAt);
+  const updatedTs = formatSplitDateTime(doc.updatedAt || doc.createdAt);
+  const paidTs = doc.paidAt ? formatSplitDateTime(doc.paidAt) : updatedTs;
+  const timestamps = {};
+  for (let i = 1; i <= activeStep; i += 1) {
+    timestamps[i] = i === 1 ? createdTs : i === 5 ? paidTs : updatedTs;
+  }
+
+  let statusTitle = 'Request\nIn Progress';
+  let statusSubtitle = 'Your blood request is currently being processed.';
+  if (doc.status === 'Completed') {
+    statusTitle = 'Blood Received';
+    statusSubtitle = 'Blood units have been issued and received.';
+  } else if (doc.status === 'Issued') {
+    statusTitle = 'Dispatched';
+    statusSubtitle = 'Blood units have been dispatched for the patient.';
+  } else if (doc.status === 'Rejected') {
+    statusTitle = 'Request Rejected';
+    statusSubtitle = doc.reviewNotes || 'Please contact Blood Bank for details.';
+  }
+
+  return {
+    requestId: doc.requestId,
+    patientName: doc.patientName,
+    bloodGroup: doc.bloodGroup,
+    requiredUnits: `${doc.unitsNeeded || 1} ${(doc.unitsNeeded || 1) === 1 ? 'Unit' : 'Units'}`,
+    requiredDate: doc.requiredDate
+      ? new Date(doc.requiredDate).toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        })
+      : formatSplitDateTime(doc.createdAt).date,
+    hospitalName: doc.hospitalName || 'Brahm Shakti Hospital',
+    department: doc.wardOrDepartment || 'General Ward',
+    doctorName: doc.prescribingDoctor || 'On-Duty Medical Officer',
+    status: doc.status,
+    paymentStatus: doc.paymentStatus || 'Pending',
+    activeStep,
+    statusTitle,
+    statusSubtitle,
+    timestamps
+  };
+};
+
+export const recordBloodRequestPayment = async (req, res, next) => {
+  try {
+    const { requestId } = req.params;
+    const { transactionId, paymentMethod, amountPaid, paidAt } = req.body;
+
+    if (isMongoConnected) {
+      const updated = await BloodRequest.findOneAndUpdate(
+        { requestId },
+        {
+          paymentStatus: 'Paid',
+          transactionId: transactionId || '',
+          paymentMethod: paymentMethod || 'UPI',
+          amountPaid: Number(amountPaid) || 0,
+          paidAt: paidAt || new Date().toISOString(),
+          status: 'Approved'
+        },
+        { new: true }
+      );
+      if (!updated) {
+        return res.status(404).json({ success: false, message: 'Blood request not found.' });
+      }
+      return res.status(200).json({ success: true, message: 'Payment recorded', data: updated });
+    }
+
+    const idx = inMemoryRequests.findIndex((r) => r.requestId === requestId);
+    if (idx === -1) {
+      return res.status(404).json({ success: false, message: 'Blood request not found.' });
+    }
+    inMemoryRequests[idx] = {
+      ...inMemoryRequests[idx],
+      paymentStatus: 'Paid',
+      transactionId: transactionId || '',
+      paymentMethod: paymentMethod || 'UPI',
+      amountPaid: Number(amountPaid) || 0,
+      paidAt: paidAt || new Date().toISOString(),
+      status: 'Approved',
+      updatedAt: new Date().toISOString()
+    };
+    return res.status(200).json({ success: true, message: 'Payment recorded', data: inMemoryRequests[idx] });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const trackBloodStatus = async (req, res, next) => {
+  try {
+    const rawMobile = String(req.query.mobile || '').replace(/\D/g, '').slice(-10);
+    const rawId = String(req.query.id || '').trim();
+
+    if (!rawMobile && !rawId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a mobile number or unique ID.'
+      });
+    }
+
+    let matchedRequest = null;
+    let matchedDonation = null;
+
+    if (isMongoConnected) {
+      if (rawId) {
+        matchedRequest = await BloodRequest.findOne({
+          requestId: new RegExp(`^${rawId}$`, 'i')
+        });
+        matchedDonation = await BloodDonation.findOne({
+          donationId: new RegExp(`^${rawId}$`, 'i')
+        });
+      }
+
+      const phoneToSearch =
+        rawMobile ||
+        String(matchedRequest?.contactPhone || matchedDonation?.donorPhone || '')
+          .replace(/\D/g, '')
+          .slice(-10);
+
+      if (phoneToSearch) {
+        if (!matchedRequest) {
+          matchedRequest = await BloodRequest.findOne({
+            contactPhone: new RegExp(`${phoneToSearch}$`)
+          }).sort({ createdAt: -1 });
+        }
+        if (!matchedDonation) {
+          matchedDonation = await BloodDonation.findOne({
+            donorPhone: new RegExp(`${phoneToSearch}$`)
+          }).sort({ createdAt: -1 });
+        }
+      }
+    } else {
+      if (rawId) {
+        matchedRequest = inMemoryRequests.find(
+          (r) => String(r.requestId).toUpperCase() === rawId.toUpperCase()
+        ) || null;
+        matchedDonation = inMemoryDonations.find(
+          (d) => String(d.donationId).toUpperCase() === rawId.toUpperCase()
+        ) || null;
+      }
+
+      const phoneToSearch =
+        rawMobile ||
+        String(matchedRequest?.contactPhone || matchedDonation?.donorPhone || '')
+          .replace(/\D/g, '')
+          .slice(-10);
+
+      if (phoneToSearch) {
+        if (!matchedRequest) {
+          matchedRequest = inMemoryRequests.find((r) =>
+            String(r.contactPhone || '').replace(/\D/g, '').endsWith(phoneToSearch)
+          ) || null;
+        }
+        if (!matchedDonation) {
+          matchedDonation = inMemoryDonations.find((d) =>
+            String(d.donorPhone || '').replace(/\D/g, '').endsWith(phoneToSearch)
+          ) || null;
+        }
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        donation: buildDonationTrackingPayload(matchedDonation),
+        request: buildRequestTrackingPayload(matchedRequest)
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};

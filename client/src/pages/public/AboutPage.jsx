@@ -585,16 +585,18 @@ const LeadershipSection = () => {
               {/* 4 compact vision pillars in 2×2 grid */}
               <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2">
                 {[
-                  { icon: '🏥', title: 'Patient-First', desc: 'Safety & dignity at the heart of every decision.' },
-                  { icon: '🔬', title: 'Advanced Care', desc: 'Latest diagnostics & minimally invasive surgery.' },
-                  { icon: '🤝', title: 'Ethical Practice', desc: 'Transparent, evidence-based subsidised treatment.' },
-                  { icon: '🌱', title: 'Community', desc: 'Free camps & outreach across Rohini & Budh Vihar.' },
-                ].map((v, i) => (
-                  <div key={i} className="flex items-start gap-2 bg-white/90 border border-[#B6EEF6]/80 rounded-xl p-2.5 shadow-2xs">
-                    <span className="text-sm shrink-0 mt-0.5">{v.icon}</span>
+                  { Icon: HeartHandshake, title: 'Patient-First', desc: 'Safety & dignity at the heart of every decision.' },
+                  { Icon: Microscope, title: 'Advanced Care', desc: 'Latest diagnostics & minimally invasive surgery.' },
+                  { Icon: ShieldCheck, title: 'Ethical Practice', desc: 'Transparent, evidence-based subsidised treatment.' },
+                  { Icon: Users, title: 'Community', desc: 'Free camps & outreach across Rohini & Budh Vihar.' },
+                ].map(({ Icon, title, desc }, i) => (
+                  <div key={i} className="flex items-start gap-2.5 bg-white/90 border border-[#B6EEF6]/80 rounded-xl p-2.5 shadow-2xs">
+                    <div className="w-7 h-7 rounded-lg bg-[#E6F7FA] border border-[#B6EEF6] text-[#018AAE] flex items-center justify-center shrink-0 mt-0.5">
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
                     <div>
-                      <div className="font-bold text-[10px] text-[#018AAE] uppercase tracking-wide leading-tight">{v.title}</div>
-                      <p className="text-slate-600 text-[10px] mt-0.5 leading-relaxed">{v.desc}</p>
+                      <div className="font-bold text-[10px] text-[#018AAE] uppercase tracking-wide leading-tight">{title}</div>
+                      <p className="text-slate-600 text-[10px] mt-0.5 leading-relaxed">{desc}</p>
                     </div>
                   </div>
                 ))}

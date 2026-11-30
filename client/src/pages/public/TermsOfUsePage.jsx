@@ -4,9 +4,9 @@ import { FileText, ShieldAlert, CheckCircle2, Phone, ArrowLeft, AlertTriangle } 
 
 export const TermsOfUsePage = () => {
   return (
-    <div className="min-h-screen bg-[#F0FBFC] space-y-10 sm:space-y-12 pb-20 w-full max-w-full overflow-x-hidden min-w-0">
+    <div className="min-h-screen bg-[#F0FBFC] space-y-4 sm:space-y-5 pb-12 w-full max-w-full overflow-x-clip min-w-0">
       {/* Header Banner - Seamless with Medical Theme & Common Background */}
-      <section className="relative bg-gradient-to-r from-[#E0F8FC] via-[#F0FBFC] to-[#E9F9FC] border-b border-slate-200/60 py-10 sm:py-14 px-4 overflow-hidden">
+      <section className="relative bg-gradient-to-r from-[#E0F8FC] via-[#F0FBFC] to-[#E9F9FC] border-b border-slate-200/60 py-6 sm:py-8 overflow-hidden">
         {/* Thematic Hospital / Medical Background Graphic */}
         <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
           <img
@@ -17,7 +17,7 @@ export const TermsOfUsePage = () => {
           <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/70 to-transparent" />
         </div>
 
-        <div className="max-w-5xl mx-auto space-y-3 relative z-10">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5 relative z-10">
           {/* Breadcrumb & Pill - Clean, Centered, Fixed Alignment */}
           <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
             <Link
@@ -47,8 +47,8 @@ export const TermsOfUsePage = () => {
       </section>
 
       {/* Main Content Area */}
-      <section className="max-w-5xl mx-auto px-4">
-        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/90 shadow-sm space-y-10 text-slate-700 leading-relaxed text-sm sm:text-[15px]">
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white rounded-3xl p-5 sm:p-8 border border-slate-200/90 shadow-sm space-y-8 text-slate-700 leading-relaxed text-sm sm:text-[15px]">
 
           {/* Section 1: Acceptance */}
           <div className="space-y-3">

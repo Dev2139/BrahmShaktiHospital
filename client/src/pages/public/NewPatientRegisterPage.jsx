@@ -208,7 +208,7 @@ export const NewPatientRegisterPage = () => {
     return () => clearInterval(interval);
   }, [currentStep, otpTimer]);
 
-  // Handle Step 1 Submit -> Generate & Send Email OTP
+  // Handle Step 1 Submit -> Generate & Send SMS OTP
   const handleStep1Submit = async (e) => {
     e.preventDefault();
     if (!firstName.trim() || !lastName.trim()) {
@@ -223,14 +223,14 @@ export const NewPatientRegisterPage = () => {
       toast.error('Date of birth is required.');
       return;
     }
-    const cleanMobile = mobile.trim().replace(/\D/g, '');
-    if (cleanMobile.length < 10) {
-      toast.error('Please enter a valid 10-digit mobile number.');
+    const cleanMobile = mobile.trim().replace(/\D/g, '').slice(-10);
+    if (cleanMobile.length !== 10) {
+      toast.error('Please enter a valid 10-digit mobile number for SMS OTP verification.');
       return;
     }
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      toast.error('Please enter a valid email address for Email OTP verification.');
+      toast.error('Please enter a valid email address.');
       return;
     }
     if (!addressLine1.trim()) {
@@ -245,7 +245,7 @@ export const NewPatientRegisterPage = () => {
     try {
       const fullName = `${title} ${firstName.trim()} ${lastName.trim()}`;
       const res = await api.post('/auth/send-otp', {
-        email: cleanEmail,
+        phone: cleanMobile,
         type: 'new_patient',
         name: fullName
       });
@@ -258,20 +258,20 @@ export const NewPatientRegisterPage = () => {
         setOtpTimer(60);
         setCurrentStep(2);
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        toast.success(`Verification OTP sent to ${cleanEmail}`);
+        toast.success(`SMS Verification OTP sent to +91 ${cleanMobile}`);
       }
     } catch (err) {
       console.error('Send OTP error:', err);
-      toast.error(err.response?.data?.message || 'Failed to send OTP to email. Please try again.');
+      toast.error(err.response?.data?.message || 'Failed to send SMS OTP. Please try again.');
     }
   };
 
   const handleResendOtp = async () => {
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanMobile = mobile.trim().replace(/\D/g, '').slice(-10);
     try {
       const fullName = `${title} ${firstName.trim()} ${lastName.trim()}`;
       const res = await api.post('/auth/send-otp', {
-        email: cleanEmail,
+        phone: cleanMobile,
         type: 'new_patient',
         name: fullName
       });
@@ -280,28 +280,28 @@ export const NewPatientRegisterPage = () => {
           setGeneratedOtp(res.data.demoOtp);
         }
         setOtpTimer(60);
-        toast.success(`New OTP sent to ${cleanEmail}`);
+        toast.success(`New SMS OTP sent to +91 ${cleanMobile}`);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to resend OTP.');
+      toast.error(err.response?.data?.message || 'Failed to resend SMS OTP.');
     }
   };
 
-  // Handle Step 2: Verify Email OTP & Finalize Registration
+  // Handle Step 2: Verify SMS OTP & Finalize Registration
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     if (!otpInput.trim() || otpInput.trim().length !== 6) {
-      toast.error('Please enter the 6-digit code received on your email.');
+      toast.error('Please enter the 6-digit code received via SMS.');
       return;
     }
 
     setVerifyingOtp(true);
     try {
-      const cleanEmail = email.trim().toLowerCase();
+      const cleanMobile = mobile.trim().replace(/\D/g, '').slice(-10);
 
-      // Verify OTP with backend
+      // Verify SMS OTP with backend
       const verifyRes = await api.post('/auth/verify-otp', {
-        email: cleanEmail,
+        phone: cleanMobile,
         otp: otpInput.trim(),
         type: 'new_patient'
       });
@@ -358,7 +358,7 @@ export const NewPatientRegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen lg:max-h-screen bg-[#F0FBFC] text-slate-800 flex flex-col justify-between font-sans selection:bg-[#018AAE] selection:text-white relative overflow-y-auto lg:overflow-hidden w-full max-w-full overflow-x-hidden min-w-0">
+    <div className="min-h-screen bg-[#F0FBFC] text-slate-800 flex flex-col justify-between font-sans selection:bg-[#018AAE] selection:text-white relative w-full max-w-full overflow-x-clip min-w-0">
       {/* Background Medical Wallpaper & Translucent Medical Waves matching reference image */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0">
         <div
@@ -557,29 +557,23 @@ export const NewPatientRegisterPage = () => {
         )}
       </header>
 
-      {/* ----------------- 2. TOP BREADCRUMB & CENTERED TITLE + STEPPER ----------------- */}
+      {/* ----------------- 2. COMPACT TOP HEADER: STEPPER + TITLE ON SAME ROW ----------------- */}
       <div className="relative z-20 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-1 shrink-0">
-        <div className="relative flex flex-col md:block">
-          {/* Breadcrumb on Top-Left */}
-          <div className="md:absolute md:left-0 md:top-1 flex items-center gap-1.5 text-xs text-slate-500 font-medium pb-2 md:pb-0">
-            <Home className="w-3.5 h-3.5 text-slate-500" />
-            <Link to="/" className="hover:text-[#018AAE] transition-colors">Home</Link>
-            <span>/</span>
-            <span className="text-slate-700 font-semibold">New Patient Registration</span>
-          </div>
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+          {/* Left: Breadcrumb + 2-Step Stepper */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium shrink-0">
+              <Home className="w-3.5 h-3.5 text-slate-500" />
+              <Link to="/" className="hover:text-[#018AAE] transition-colors">Home</Link>
+              <span>/</span>
+              <span className="text-slate-700 font-semibold">New Patient Registration</span>
+            </div>
 
-          {/* Centered Title, Subtitle & Stepper */}
-          <div className="text-center max-w-2xl mx-auto">
-            <h1 className="text-xl sm:text-2xl font-bold text-[#018AAE] tracking-tight">
-              Create Your Patient Account
-            </h1>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Enter your details to register with Brahm Shakti Hospital.
-            </p>
+            <span className="hidden sm:inline text-slate-300">|</span>
 
-            {/* Stepper (Matching Image Exactly) */}
-            <div className="inline-flex items-center justify-center gap-3 mt-1.5">
-              <div className="flex items-center gap-2">
+            {/* Stepper on Left beside Title */}
+            <div className="inline-flex items-center gap-2.5 bg-white/85 backdrop-blur-xs border border-[#BCEEF5] rounded-full px-3 py-1 shadow-2xs w-fit">
+              <div className="flex items-center gap-1.5">
                 <span
                   className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
                     currentStep >= 1
@@ -589,14 +583,14 @@ export const NewPatientRegisterPage = () => {
                 >
                   1
                 </span>
-                <span className={`text-xs font-bold ${currentStep === 1 ? 'text-[#006680]' : 'text-slate-600'}`}>
+                <span className={`text-xs font-bold whitespace-nowrap ${currentStep === 1 ? 'text-[#006680]' : 'text-slate-600'}`}>
                   Personal &amp; Address Details
                 </span>
               </div>
 
-              <div className="w-16 sm:w-24 h-0.5 bg-slate-300"></div>
+              <div className="w-8 sm:w-12 h-0.5 bg-slate-300"></div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <span
                   className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
                     currentStep === 2
@@ -606,20 +600,30 @@ export const NewPatientRegisterPage = () => {
                 >
                   2
                 </span>
-                <span className={`text-xs ${currentStep === 2 ? 'font-bold text-[#006680]' : 'font-medium text-slate-500'}`}>
-                  Email OTP Verification
+                <span className={`text-xs whitespace-nowrap ${currentStep === 2 ? 'font-bold text-[#006680]' : 'font-medium text-slate-500'}`}>
+                  SMS OTP Verification
                 </span>
               </div>
             </div>
           </div>
+
+          {/* Right/Beside: Title & Subtitle */}
+          <div className="lg:text-right">
+            <h1 className="text-lg sm:text-xl font-bold text-[#018AAE] tracking-tight leading-tight">
+              Create Your Patient Account
+            </h1>
+            <p className="text-[11px] text-slate-600">
+              Enter your details to register with Brahm Shakti Hospital.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* ----------------- 3. COMPACT MAIN BENTO GRID (MATCHING IMAGE 1:1) ----------------- */}
-      <main className="relative z-10 flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col justify-center overflow-y-auto lg:overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch h-full">
+      {/* ----------------- 3. COMPACT MAIN BENTO GRID (NO SCROLL ON DESKTOP) ----------------- */}
+      <main className="relative z-10 flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col justify-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {/* ================= LEFT COLUMN: REGISTRATION JOURNEY CARD ================= */}
-          <div className="lg:col-span-4 xl:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col justify-between h-full">
+          <div className="lg:col-span-4 xl:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col justify-between">
             {/* Top section: Illustration & Timeline */}
             <div className="space-y-3">
               <div className="w-full bg-[#E8F8FA] rounded-xl p-3 flex items-center justify-center">
@@ -654,14 +658,14 @@ export const NewPatientRegisterPage = () => {
                 {/* Journey Step 2 */}
                 <div className="relative flex items-start gap-3">
                   <div className="w-7 h-7 rounded-full bg-[#006680] flex items-center justify-center text-white shrink-0 z-10 shadow-2xs">
-                    <Mail className="w-3.5 h-3.5" />
+                    <Phone className="w-3.5 h-3.5" />
                   </div>
                   <div className="space-y-0.5 pt-0.5">
                     <h3 className="text-xs font-bold text-slate-900">
-                      2. Verify your email
+                      2. Verify your mobile
                     </h3>
                     <p className="text-[11px] text-slate-500 leading-snug">
-                      Use the OTP sent to your email to complete registration.
+                      Use the SMS OTP sent to your mobile number to complete registration.
                     </p>
                   </div>
                 </div>
@@ -695,13 +699,13 @@ export const NewPatientRegisterPage = () => {
           <div className="lg:col-span-8 xl:col-span-8 flex flex-col h-full">
             {currentStep === 1 ? (
               /* ---------------- STEP 1: FORM (IMAGE REPLICA) ---------------- */
-              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 flex flex-col justify-between h-full">
+              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-3.5 sm:p-4 flex flex-col justify-between">
                 {/* Header Notice */}
-                <div className="flex items-center justify-end pb-1">
+                <div className="flex items-center justify-end pb-0.5">
                   <span className="text-[11px] font-medium text-rose-500">* Fields are mandatory.</span>
                 </div>
 
-                <form onSubmit={handleStep1Submit} className="flex-1 flex flex-col justify-between space-y-2">
+                <form onSubmit={handleStep1Submit} className="flex-1 flex flex-col justify-between space-y-1.5">
                   {/* ================= SECTION 1: PERSONAL DETAILS ================= */}
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 pb-0.5 border-b border-slate-100">
@@ -813,7 +817,7 @@ export const NewPatientRegisterPage = () => {
                       {/* Mobile number */}
                       <div className="sm:col-span-4 space-y-1">
                         <label className="text-[11px] font-bold text-slate-800">
-                          Mobile number <span className="text-rose-500">*</span>
+                          Mobile number (SMS OTP) <span className="text-rose-500">*</span>
                         </label>
                         <input
                           type="tel"
@@ -828,7 +832,7 @@ export const NewPatientRegisterPage = () => {
                       {/* Email address */}
                       <div className="sm:col-span-4 space-y-1">
                         <label className="text-[11px] font-bold text-slate-800">
-                          Email address (required for Email OTP) <span className="text-rose-500">*</span>
+                          Email address <span className="text-rose-500">*</span>
                         </label>
                         <input
                           type="email"
@@ -1004,14 +1008,14 @@ export const NewPatientRegisterPage = () => {
                       type="submit"
                       className="px-5 py-2 rounded-lg bg-[#006680] hover:bg-[#005266] text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                     >
-                      <span>Verify email &amp; continue</span>
+                      <span>Verify mobile &amp; continue</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
                 </form>
               </div>
             ) : (
-              /* ---------------- STEP 2: EMAIL OTP VERIFICATION ---------------- */
+              /* ---------------- STEP 2: SMS OTP VERIFICATION ---------------- */
               <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 flex flex-col justify-between h-full animate-in fade-in duration-200">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                   <button
@@ -1027,31 +1031,33 @@ export const NewPatientRegisterPage = () => {
 
                 <div className="text-center space-y-1.5 my-auto py-3">
                   <div className="w-12 h-12 mx-auto rounded-full bg-[#E8F8FA] text-[#006680] flex items-center justify-center border border-[#BCEEF5]">
-                    <Mail className="w-6 h-6" />
+                    <Phone className="w-6 h-6" />
                   </div>
                   <h2 className="text-lg font-bold text-slate-900">
-                    Verify Your Email Address
+                    Verify Your Mobile Number
                   </h2>
                   <p className="text-xs text-slate-600 max-w-md mx-auto">
-                    We have dispatched a 6-digit OTP code to:{' '}
-                    <strong className="text-[#006680] font-bold">{email}</strong>
+                    We have dispatched a 6-digit SMS OTP code to:{' '}
+                    <strong className="text-[#006680] font-bold">+91 {mobile.replace(/\D/g, '').slice(-10)}</strong>
                   </p>
 
                   {/* Demonstration OTP Helper */}
-                  <div className="p-2.5 bg-[#E8F8FA] border border-[#BCEEF5] rounded-xl text-xs text-[#006680] flex items-center justify-between max-w-sm mx-auto my-3">
-                    <div className="flex items-center gap-1.5">
-                      <KeyRound className="w-4 h-4 text-[#006680]" />
-                      <span className="text-xs font-medium">Demo Verification Code:</span>
+                  {generatedOtp && (
+                    <div className="p-2.5 bg-[#E8F8FA] border border-[#BCEEF5] rounded-xl text-xs text-[#006680] flex items-center justify-between max-w-sm mx-auto my-3">
+                      <div className="flex items-center gap-1.5">
+                        <KeyRound className="w-4 h-4 text-[#006680]" />
+                        <span className="text-xs font-medium">Demo Verification Code:</span>
+                      </div>
+                      <span className="font-mono font-bold text-xs text-[#006680] bg-white px-2 py-0.5 rounded border border-[#BCEEF5]">
+                        {generatedOtp}
+                      </span>
                     </div>
-                    <span className="font-mono font-bold text-xs text-[#006680] bg-white px-2 py-0.5 rounded border border-[#BCEEF5]">
-                      {generatedOtp}
-                    </span>
-                  </div>
+                  )}
 
                   <form onSubmit={handleVerifyOtp} className="space-y-4 max-w-sm mx-auto pt-2">
                     <div className="space-y-1 text-center">
                       <label className="text-xs font-bold text-slate-700 block">
-                        Enter 6-Digit Email OTP *
+                        Enter 6-Digit SMS OTP *
                       </label>
                       <input
                         type="text"
@@ -1073,7 +1079,7 @@ export const NewPatientRegisterPage = () => {
                           onClick={handleResendOtp}
                           className="text-[#006680] font-bold hover:underline cursor-pointer"
                         >
-                          Resend Email OTP
+                          Resend SMS OTP
                         </button>
                       )}
                     </div>

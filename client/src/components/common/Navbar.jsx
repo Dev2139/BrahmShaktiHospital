@@ -80,6 +80,21 @@ export const Navbar = () => {
     setEmergencyModalOpen(false);
   }, [location.pathname]);
 
+  // Lock background page scroll while mobile menu drawer is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
+
   // Filter doctors by selected department in Quick Search
   const filteredDoctors = React.useMemo(() => {
     if (!searchDept) return doctorsData;
@@ -455,48 +470,74 @@ export const Navbar = () => {
           </div>
         </div>
 
-        {/* Mobile Navigation Drawer with Accordion Dropdowns & The 4 Primary Navbars */}
+        {/* Mobile Full-Screen Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-200 mt-0 pt-1 pb-6 space-y-2.5 max-h-[calc(100vh-65px)] overflow-y-auto animate-in fade-in duration-200 bg-white px-3 sm:px-4">
+          <div className="lg:hidden fixed inset-0 z-[200] bg-white flex flex-col animate-in fade-in duration-150">
+            {/* Pinned Top Bar inside Mobile Drawer */}
+            <div className="flex items-center justify-between px-3 sm:px-6 py-2.5 border-b border-slate-200 bg-white shrink-0">
+              <Link
+                to="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center shrink-0"
+                aria-label="Brahm Shakti Hospital Home"
+              >
+                <img
+                  src="https://res.cloudinary.com/urzka7oz/image/upload/v1795869190/WhatsApp_Image_2026-11-28_at_12.03.33_PM-removebg-preview.png"
+                  alt="Brahm Shakti Hospital"
+                  className="h-9 sm:h-11 w-auto max-w-[200px] object-contain"
+                />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2 rounded-xl text-secondary hover:bg-slate-100 transition-colors"
+                aria-label="Close Navigation Menu"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            {/* Scrollable Menu Body (Covers entire remaining screen) */}
+            <div className="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-4 pt-3 pb-10 space-y-2.5 bg-white">
             
             {/* THE 4 PRIMARY NAVBARS (Essential Healthcare Access - 2x2 Grid) */}
             <div>
               {/* 2x2 Grid of the 4 Essential Navbars */}
               <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-                {/* 1. Find a Doctor */}
+                {/* 1. Blood Bank */}
                 <Link
-                  to="/doctors"
+                  to="/blood-bank"
                   onClick={() => setMobileMenuOpen(false)}
                   className="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 hover:bg-[#F0FBFC]/70 hover:border-[#73E0EF] transition-all flex flex-col justify-between group active:scale-95 shadow-2xs"
                 >
                   <div className="w-8 h-8 rounded-xl bg-[#CEF5FA]/80 text-[#018AAE] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <Search className="w-4 h-4 text-[#018AAE]" />
+                    <Droplets className="w-4 h-4 text-[#018AAE]" />
                   </div>
                   <div>
                     <div className="text-xs font-bold text-slate-900 group-hover:text-[#018AAE] transition-colors leading-tight">
-                      Find a Doctor
+                      Blood Bank
                     </div>
                     <div className="text-[10px] text-slate-500 mt-0.5 leading-tight">
-                      20+ DMC Specialists
+                      Donate &amp; Request Blood
                     </div>
                   </div>
                 </Link>
 
-                {/* 2. Search By Department */}
+                {/* 2. Pharmacy */}
                 <Link
-                  to="/departments"
+                  to="/pharmacy"
                   onClick={() => setMobileMenuOpen(false)}
                   className="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 hover:bg-[#F0FBFC]/70 hover:border-[#73E0EF] transition-all flex flex-col justify-between group active:scale-95 shadow-2xs"
                 >
                   <div className="w-8 h-8 rounded-xl bg-[#CEF5FA]/80 text-[#018AAE] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                    <Building2 className="w-4 h-4 text-[#018AAE]" />
+                    <Pill className="w-4 h-4 text-[#018AAE]" />
                   </div>
                   <div>
                     <div className="text-xs font-bold text-slate-900 group-hover:text-[#018AAE] transition-colors leading-tight">
-                      Departments
+                      Pharmacy
                     </div>
                     <div className="text-[10px] text-slate-500 mt-0.5 leading-tight">
-                      Specialty Clinical Wings
+                      24×7 Hospital Pharmacy
                     </div>
                   </div>
                 </Link>
@@ -732,7 +773,37 @@ export const Navbar = () => {
                 )}
               </div>
 
-              {/* 4. Contact Us Direct Link */}
+              {/* 4. Find a Doctor Direct Link */}
+              <Link
+                to="/doctors"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200/90 text-sm font-bold text-slate-900 bg-slate-50/50 hover:bg-slate-100/80 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-[#F0FBFC] text-[#018AAE] flex items-center justify-center font-bold">
+                    <Search className="w-4 h-4" />
+                  </div>
+                  <span>Find a Doctor</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-slate-400" />
+              </Link>
+
+              {/* 5. Departments Direct Link */}
+              <Link
+                to="/departments"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200/90 text-sm font-bold text-slate-900 bg-slate-50/50 hover:bg-slate-100/80 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-[#F0FBFC] text-[#018AAE] flex items-center justify-center font-bold">
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                  <span>Departments</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-slate-400" />
+              </Link>
+
+              {/* 6. Contact Us Direct Link */}
               <Link
                 to="/contact"
                 onClick={() => setMobileMenuOpen(false)}
@@ -758,33 +829,13 @@ export const Navbar = () => {
                 <Calendar className="w-4 h-4" />
                 <span>Book Appointment Online</span>
               </Link>
-
-              {isAuthenticated ? (
-                <Link
-                  to="/patient/dashboard"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-[#73E0EF] bg-[#F0FBFC] text-[#018AAE] text-xs font-bold transition-colors"
-                >
-                  <User className="w-3.5 h-3.5" />
-                  <span>My Patient Portal</span>
-                </Link>
-              ) : (
-                <Link
-                  to="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-slate-500 hover:text-[#018AAE] transition-colors"
-                >
-                  <User className="w-3.5 h-3.5" />
-                  <span>Staff &amp; Patient Portal Login</span>
-                </Link>
-              )}
+            </div>
             </div>
           </div>
         )}
       </nav>
 
-      {/* Connected Right Corner Tab: Lab Result & Emergency (Only on Home where there is no sub-header) */}
-      {location.pathname === '/' && (
+      {/* Connected Right Corner Tab: Lab Result, Emergency, Blood Bank & Pharmacy */}
       <div className="hidden lg:block absolute top-full left-0 right-0 pointer-events-none -mt-px z-40">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 flex justify-end">
           <div className="inline-flex items-center pointer-events-auto bg-white/95 backdrop-blur-md border-b border-x border-slate-200/90 shadow-md rounded-b-2xl divide-x divide-slate-100">
@@ -907,7 +958,6 @@ export const Navbar = () => {
           </div>
         </div>
       </div>
-      )}
 
       {/* Mobile Backdrop & Centered Popups when open on Mobile */}
       {(emergencyModalOpen || quickSearchModalOpen) && (

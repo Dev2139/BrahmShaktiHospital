@@ -498,7 +498,7 @@ const HOSPITAL_FACILITIES = [
     id: 'fac-04',
     title: '24x7 Emergency Casualty & Trauma Resuscitation Bay',
     badge: 'Emergency Ramp · 24x7 Triage',
-    image: 'https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?auto=format&fit=crop&q=80&w=1200',
+    image: 'https://res.cloudinary.com/urzka7oz/image/upload/v1796024582/WhatsApp_Image_2026-11-29_at_12.36.16_PM.jpg',
     description: 'Direct ground-level ambulance ramp with cardiac defibrillators, crash carts, mobile ICU ambulances, and on-duty emergency physicians ready 24 hours a day.',
     features: ['Direct Road-Level Ambulance Ramp', 'Zoll Biphasic Defibrillators & Crash Carts', 'Rapid Triage & Toxicology Protocol', 'Mobile ICU Ambulance Fleet on Call']
   },
@@ -670,6 +670,34 @@ Key Information:
       'Quadrivalent seasonal influenza vaccine administration',
       'Dedicated immunization room for pediatric visitors',
       'Special subsidized welfare tariff for elderly citizens'
+    ]
+  },
+  {
+    id: 'notice-patient-06',
+    title: '24x7 Blood Bank & Voluntary Donor Registration Desk Open',
+    summary: 'NABH-accredited Hospital Blood Bank operational round the clock for component separation, cross-matching, and voluntary donor appointments.',
+    content: `CIRCULAR REF: BSH/BLD/2026/069
+DATE OF ISSUANCE: 01st November 2026
+ISSUED BY: Department of Transfusion Medicine, Brahm Shakti Hospital
+
+Brahm Shakti Hospital's NABH-accredited Blood Bank is open 24x7 to support emergency surgical, maternity, and ICU requirements.
+
+Key Services:
+- Whole blood, packed RBCs, fresh frozen plasma, and platelet concentrates available.
+- Online voluntary donor registration and request status tracking available on the hospital portal.`,
+    category: 'Patient Advisory',
+    refNumber: 'BSH/BLD/2026/069',
+    audience: 'patients',
+    date: '2026-11-01',
+    isPinned: false,
+    isNewBadge: false,
+    status: 'published',
+    author: 'Transfusion Medicine Dept.',
+    readTime: '2 min read',
+    highlights: [
+      '24x7 emergency blood component availability',
+      'Online voluntary donor booking & request tracking',
+      'Strict NAT & ELISA screened safe blood units'
     ]
   }
 ];
@@ -1023,6 +1051,40 @@ export const HomePage = () => {
   const [newsFilterCategory, setNewsFilterCategory] = useState('all');
   const [selectedNoticeModal, setSelectedNoticeModal] = useState(null);
   const [newsSearchTerm, setNewsSearchTerm] = useState('');
+  const announcementsScrollRef = React.useRef(null);
+  const [isAnnouncementPaused, setIsAnnouncementPaused] = useState(false);
+
+  // Smooth, slow vertical auto-scroll for All Announcements list
+  useEffect(() => {
+    const container = announcementsScrollRef.current;
+    if (!container || isAnnouncementPaused) return;
+
+    let animId;
+    let accum = 0;
+    const speed = 0.35; // gentle slow scroll (~21px/sec at 60fps)
+
+    const step = () => {
+      if (container && !isAnnouncementPaused) {
+        const maxScroll = container.scrollHeight - container.clientHeight;
+        if (maxScroll > 2) {
+          accum += speed;
+          if (accum >= 1) {
+            const delta = Math.floor(accum);
+            accum -= delta;
+            if (container.scrollTop + delta >= maxScroll) {
+              container.scrollTop = 0;
+            } else {
+              container.scrollTop += delta;
+            }
+          }
+        }
+      }
+      animId = requestAnimationFrame(step);
+    };
+
+    animId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(animId);
+  }, [isAnnouncementPaused, patientNewsList.length]);
 
   useEffect(() => {
     const fetchPatientNews = async () => {
@@ -1950,12 +2012,12 @@ export const HomePage = () => {
                     </div>
 
                     {/* OPD Timings & Available Today */}
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{activeDept.opdTimings || 'Mon - Sat: 09:00 AM - 05:00 PM'}</span>
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="leading-snug">{activeDept.opdTimings || 'Mon - Sat: 09:00 AM - 05:00 PM'}</span>
                       </div>
-                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-0.5 rounded-full">
+                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                         Available Today
                       </span>
                     </div>
@@ -2206,7 +2268,7 @@ export const HomePage = () => {
       </section>
 
       {/* 5.3 Blood Bank & Pharmacy Showcase Section (Essential Care, Always Within Reach) */}
-      <section className="relative py-6 sm:py-8 lg:py-10 bg-gradient-to-b from-[#F4FBFD] via-[#E9F8FA] to-[#F0FBFC] overflow-hidden w-full max-w-full min-w-0">
+      <section className="relative py-6 sm:py-8 lg:py-10 bg-[#F0FBFC] overflow-hidden w-full max-w-full min-w-0">
         {/* Ambient Medical Glowing Crosses in Background */}
         <div className="absolute top-8 left-6 sm:left-12 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/40 border border-[#73E0EF]/40 backdrop-blur-xs flex items-center justify-center pointer-events-none opacity-60 hidden md:flex z-0">
           <span className="text-[#018AAE]/60 font-black text-2xl">+</span>
@@ -2251,7 +2313,7 @@ export const HomePage = () => {
               {/* Image Container with Organic Cutout */}
               <div className="sm:w-5/12 h-52 sm:h-auto min-h-[220px] relative overflow-hidden shrink-0 bg-slate-100">
                 <img
-                  src="/assets/images/blood_bank_card.jpg"
+                  src="https://res.cloudinary.com/urzka7oz/image/upload/v1796038189/WhatsApp_Image_2026-11-28_at_12.03.33_PM_2.jpg"
                   alt="Donate Blood - Brahm Shakti Blood Bank"
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   onError={(e) => {
@@ -2352,13 +2414,6 @@ export const HomePage = () => {
             </div>
 
           </div>
-        </div>
-
-        {/* Bottom Curved Wave Accent */}
-        <div className="absolute bottom-0 left-0 right-0 h-10 pointer-events-none overflow-hidden opacity-30 z-0">
-          <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="w-full h-full">
-            <path d="M0,0 C320,100 680,20 1200,90 L1200,120 L0,120 Z" fill="#0DAFD5" />
-          </svg>
         </div>
       </section>
 
@@ -2641,9 +2696,9 @@ export const HomePage = () => {
 
             {/* VIEW 3: FACILITIES */}
             {activeShowcaseTab === 'facilities' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[380px]">
+              <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch lg:h-[400px]">
                 {/* Facility Photo with Slider Controls */}
-                <div className="lg:col-span-7 relative h-64 sm:h-80 lg:h-auto min-h-[280px] bg-slate-950 overflow-hidden group">
+                <div className="lg:col-span-7 relative h-64 sm:h-80 lg:h-full bg-slate-950 overflow-hidden group">
                   <img
                     src={currentFacility.image}
                     alt={currentFacility.title}
@@ -2732,241 +2787,6 @@ export const HomePage = () => {
                 </div>
               </div>
             )}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Patient Testimonials & Trust - Auto-scrolling Continuous Marquee (Matches Landing Page BG) */}
-      <section className="py-4 sm:py-6 overflow-hidden relative">
-        <div className="max-w-7xl mx-auto px-4 mb-3 sm:mb-4 text-center">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#018AAE] mb-2">
-            <Star className="w-4 h-4 fill-[#018AAE]" />
-            <span>Real Patient Feedback & Stories</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-            Words of Gratitude From Our Patients
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1.5 max-w-xl mx-auto">
-            Real experiences from recovered patients treated across super-specialty departments at Brahm Shakti Hospital.
-          </p>
-        </div>
-
-        {/* Dual-Row Infinite Auto-Scrolling Marquee with Edge Fade Masks */}
-        <div className="relative w-full space-y-4 sm:space-y-6 overflow-hidden max-w-full">
-          {/* Subtle Left & Right Edge Fade Gradient Masks */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-28 bg-gradient-to-r from-[#F4F8FA] to-transparent z-10" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-28 bg-gradient-to-l from-[#F4F8FA] to-transparent z-10" />
-
-          {/* Row 1: Auto-scrolling to the left */}
-          <div className="animate-marquee-left gap-4 sm:gap-6 px-4">
-            {[
-              {
-                name: 'Satish Narang',
-                treatment: 'Total Knee Replacement',
-                location: 'Rohini, Sector 22',
-                initials: 'SN',
-                avatarBg: 'bg-amber-100',
-                avatarText: 'text-amber-800',
-                text: 'Dr. Kapil Goyal and the orthopaedic team at Brahm Shakti Hospital gave me a second chance to walk pain-free. Subsidized package made it truly affordable for our family.'
-              },
-              {
-                name: 'Kavita Mathur',
-                treatment: 'Emergency Cath Angioplasty',
-                location: 'Budh Vihar Phase I',
-                initials: 'KM',
-                avatarBg: 'bg-[#CEF5FA]',
-                avatarText: 'text-[#015B73]',
-                text: 'When my husband suffered severe chest angina at midnight, Brahm Shakti casualty team stabilized him in minutes. The 24x7 Cath Lab angioplasty saved his life. Eternally grateful.'
-              },
-              {
-                name: 'Mohd. Salim',
-                treatment: 'Maintenance Hemodialysis',
-                location: 'Pooth Khurd, Delhi',
-                initials: 'MS',
-                avatarBg: 'bg-blue-100',
-                avatarText: 'text-blue-800',
-                text: 'I have been coming to Brahm Shakti dialysis wing for 2 years. Ultra-pure water system, friendly nurses, and philanthropic trust rates have relieved my family completely.'
-              },
-              {
-                name: 'Anita Sharma',
-                treatment: 'Maternity & High-Risk Delivery',
-                location: 'Sector 24, Rohini',
-                initials: 'AS',
-                avatarBg: 'bg-rose-100',
-                avatarText: 'text-rose-800',
-                text: 'Under Dr. Manisha Jain’s gentle guidance, our twin delivery went smoothly. The Level-III NICU nursery and compassionate nursing staff gave us unmatched reassurance.'
-              },
-              // Duplicate items for continuous seamless loop
-              {
-                name: 'Satish Narang',
-                treatment: 'Total Knee Replacement',
-                location: 'Rohini, Sector 22',
-                initials: 'SN',
-                avatarBg: 'bg-amber-100',
-                avatarText: 'text-amber-800',
-                text: 'Dr. Kapil Goyal and the orthopaedic team at Brahm Shakti Hospital gave me a second chance to walk pain-free. Subsidized package made it truly affordable for our family.'
-              },
-              {
-                name: 'Kavita Mathur',
-                treatment: 'Emergency Cath Angioplasty',
-                location: 'Budh Vihar Phase I',
-                initials: 'KM',
-                avatarBg: 'bg-[#CEF5FA]',
-                avatarText: 'text-[#015B73]',
-                text: 'When my husband suffered severe chest angina at midnight, Brahm Shakti casualty team stabilized him in minutes. The 24x7 Cath Lab angioplasty saved his life. Eternally grateful.'
-              },
-              {
-                name: 'Mohd. Salim',
-                treatment: 'Maintenance Hemodialysis',
-                location: 'Pooth Khurd, Delhi',
-                initials: 'MS',
-                avatarBg: 'bg-blue-100',
-                avatarText: 'text-blue-800',
-                text: 'I have been coming to Brahm Shakti dialysis wing for 2 years. Ultra-pure water system, friendly nurses, and philanthropic trust rates have relieved my family completely.'
-              },
-              {
-                name: 'Anita Sharma',
-                treatment: 'Maternity & High-Risk Delivery',
-                location: 'Sector 24, Rohini',
-                initials: 'AS',
-                avatarBg: 'bg-rose-100',
-                avatarText: 'text-rose-800',
-                text: 'Under Dr. Manisha Jain’s gentle guidance, our twin delivery went smoothly. The Level-III NICU nursery and compassionate nursing staff gave us unmatched reassurance.'
-              }
-            ].map((t, idx) => (
-              <div
-                key={idx}
-                className="w-[290px] xs:w-[320px] sm:w-[360px] bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-slate-200/90 flex flex-col justify-between shrink-0 select-none hover:shadow-md transition-shadow"
-              >
-                <div>
-                  <div className="flex items-center gap-1 text-amber-400 mb-3">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-amber-400" />
-                    ))}
-                  </div>
-                  <p className="text-slate-600 text-xs sm:text-[13px] leading-relaxed italic">
-                    "{t.text}"
-                  </p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-3">
-                  <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full ${t.avatarBg} ${t.avatarText} font-bold flex items-center justify-center text-xs shrink-0 shadow-2xs`}>
-                    {t.initials}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-900 text-xs sm:text-sm truncate">{t.name}</div>
-                    <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase truncate mt-0.5">
-                      {t.treatment} · {t.location}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Row 2: Auto-scrolling to the right */}
-          <div className="animate-marquee-right gap-4 sm:gap-6 px-4">
-            {[
-              {
-                name: 'Rajeshwar Singh',
-                treatment: 'Laparoscopic Surgery',
-                location: 'Rithala, Delhi',
-                initials: 'RS',
-                avatarBg: 'bg-indigo-100',
-                avatarText: 'text-indigo-800',
-                text: 'Dr. Nishant Verma’s surgical expertise is outstanding. Minimal incisions, discharged within 36 hours with zero post-operative pain. Cleanest hospital wards in North-West Delhi.'
-              },
-              {
-                name: 'Pooja Aggarwal',
-                treatment: 'Paediatric Emergency Care',
-                location: 'Narela, Delhi',
-                initials: 'PA',
-                avatarBg: 'bg-emerald-100',
-                avatarText: 'text-emerald-800',
-                text: 'When my 3-year-old daughter had high fever complications, the paediatric critical care unit reacted instantly. The doctors explained every medication with great empathy.'
-              },
-              {
-                name: 'Harpreet Kaur',
-                treatment: 'Endoscopic Sinus Surgery',
-                location: 'Pitampura, Delhi',
-                initials: 'HK',
-                avatarBg: 'bg-purple-100',
-                avatarText: 'text-purple-800',
-                text: 'Had suffered from chronic sinusitis for 5 years. The ENT day-care surgery at Brahm Shakti gave me permanent relief. Very courteous administration and billing desk.'
-              },
-              {
-                name: 'Dharmendra Verma',
-                treatment: 'Trauma & Fracture Fixation',
-                location: 'Bawana, Delhi',
-                initials: 'DV',
-                avatarBg: 'bg-amber-100',
-                avatarText: 'text-amber-800',
-                text: 'Admitted through emergency casualty following an accident. Immediate CT scans, round-the-clock surgeon availability, and cashless TPA insurance processing was seamless.'
-              },
-              // Duplicate items for continuous seamless loop
-              {
-                name: 'Rajeshwar Singh',
-                treatment: 'Laparoscopic Surgery',
-                location: 'Rithala, Delhi',
-                initials: 'RS',
-                avatarBg: 'bg-indigo-100',
-                avatarText: 'text-indigo-800',
-                text: 'Dr. Nishant Verma’s surgical expertise is outstanding. Minimal incisions, discharged within 36 hours with zero post-operative pain. Cleanest hospital wards in North-West Delhi.'
-              },
-              {
-                name: 'Pooja Aggarwal',
-                treatment: 'Paediatric Emergency Care',
-                location: 'Narela, Delhi',
-                initials: 'PA',
-                avatarBg: 'bg-emerald-100',
-                avatarText: 'text-emerald-800',
-                text: 'When my 3-year-old daughter had high fever complications, the paediatric critical care unit reacted instantly. The doctors explained every medication with great empathy.'
-              },
-              {
-                name: 'Harpreet Kaur',
-                treatment: 'Endoscopic Sinus Surgery',
-                location: 'Pitampura, Delhi',
-                initials: 'HK',
-                avatarBg: 'bg-purple-100',
-                avatarText: 'text-purple-800',
-                text: 'Had suffered from chronic sinusitis for 5 years. The ENT day-care surgery at Brahm Shakti gave me permanent relief. Very courteous administration and billing desk.'
-              },
-              {
-                name: 'Dharmendra Verma',
-                treatment: 'Trauma & Fracture Fixation',
-                location: 'Bawana, Delhi',
-                initials: 'DV',
-                avatarBg: 'bg-amber-100',
-                avatarText: 'text-amber-800',
-                text: 'Admitted through emergency casualty following an accident. Immediate CT scans, round-the-clock surgeon availability, and cashless TPA insurance processing was seamless.'
-              }
-            ].map((t, idx) => (
-              <div
-                key={idx}
-                className="w-[290px] xs:w-[320px] sm:w-[360px] bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-slate-200/90 flex flex-col justify-between shrink-0 select-none hover:shadow-md transition-shadow"
-              >
-                <div>
-                  <div className="flex items-center gap-1 text-amber-400 mb-3">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-amber-400" />
-                    ))}
-                  </div>
-                  <p className="text-slate-600 text-xs sm:text-[13px] leading-relaxed italic">
-                    "{t.text}"
-                  </p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-3">
-                  <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full ${t.avatarBg} ${t.avatarText} font-bold flex items-center justify-center text-xs shrink-0 shadow-2xs`}>
-                    {t.initials}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-900 text-xs sm:text-sm truncate">{t.name}</div>
-                    <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase truncate mt-0.5">
-                      {t.treatment} · {t.location}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </section>
@@ -3109,24 +2929,26 @@ export const HomePage = () => {
 
                   <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 whitespace-nowrap bg-slate-100 px-2 py-0.5 rounded-full">
-                      <span className="hidden sm:inline">Showing </span>{currentSlice.length} of {totalItems}
+                      {totalItems} Circulars
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
-                        aria-label="Previous circulars"
-                        disabled={announcementPageIndex === 0}
-                        onClick={() => setAnnouncementPageIndex((prev) => Math.max(0, prev - 1))}
-                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-slate-200 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
+                        aria-label="Scroll circulars up"
+                        onClick={() => {
+                          announcementsScrollRef.current?.scrollBy({ top: -180, behavior: 'smooth' });
+                        }}
+                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
-                        aria-label="Next circulars"
-                        disabled={announcementPageIndex >= totalPages - 1}
-                        onClick={() => setAnnouncementPageIndex((prev) => Math.min(totalPages - 1, prev + 1))}
-                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-slate-200 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
+                        aria-label="Scroll circulars down"
+                        onClick={() => {
+                          announcementsScrollRef.current?.scrollBy({ top: 180, behavior: 'smooth' });
+                        }}
+                        className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
                       >
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -3134,9 +2956,16 @@ export const HomePage = () => {
                   </div>
                 </div>
 
-                {/* List of Announcements */}
-                <div className="space-y-2.5 flex-1">
-                  {currentSlice.map((item) => {
+                {/* Fixed-Height Smooth Auto-Scrolling List of Announcements */}
+                <div
+                  ref={announcementsScrollRef}
+                  onMouseEnter={() => setIsAnnouncementPaused(true)}
+                  onMouseLeave={() => setIsAnnouncementPaused(false)}
+                  onTouchStart={() => setIsAnnouncementPaused(true)}
+                  onTouchEnd={() => setIsAnnouncementPaused(false)}
+                  className="space-y-2.5 h-[395px] sm:h-[420px] overflow-y-auto pr-1.5"
+                >
+                  {patientNewsList.map((item) => {
                     const isSelected = (item.id || item._id) === (selectedNotice.id || selectedNotice._id);
                     const itemDate = item.date ? new Date(item.date) : new Date();
                     const monthStr = itemDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
@@ -3648,6 +3477,242 @@ export const HomePage = () => {
           })}
         </div>
       </section>
+
+      {/* 6. Patient Testimonials & Trust - Auto-scrolling Continuous Marquee (Matches Landing Page BG) */}
+      <section className="py-4 sm:py-6 overflow-hidden relative">
+        <div className="max-w-7xl mx-auto px-4 mb-3 sm:mb-4 text-center">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#018AAE] mb-2">
+            <Star className="w-4 h-4 fill-[#018AAE]" />
+            <span>Real Patient Feedback & Stories</span>
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
+            Words of Gratitude From Our Patients
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1.5 max-w-xl mx-auto">
+            Real experiences from recovered patients treated across super-specialty departments at Brahm Shakti Hospital.
+          </p>
+        </div>
+
+        {/* Dual-Row Infinite Auto-Scrolling Marquee with Edge Fade Masks */}
+        <div className="relative w-full space-y-4 sm:space-y-6 overflow-hidden max-w-full">
+          {/* Subtle Left & Right Edge Fade Gradient Masks */}
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-28 bg-gradient-to-r from-[#F4F8FA] to-transparent z-10" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-28 bg-gradient-to-l from-[#F4F8FA] to-transparent z-10" />
+
+          {/* Row 1: Auto-scrolling to the left */}
+          <div className="animate-marquee-left gap-4 sm:gap-6 px-4">
+            {[
+              {
+                name: 'Satish Narang',
+                treatment: 'Total Knee Replacement',
+                location: 'Rohini, Sector 22',
+                initials: 'SN',
+                avatarBg: 'bg-amber-100',
+                avatarText: 'text-amber-800',
+                text: 'Dr. Kapil Goyal and the orthopaedic team at Brahm Shakti Hospital gave me a second chance to walk pain-free. Subsidized package made it truly affordable for our family.'
+              },
+              {
+                name: 'Kavita Mathur',
+                treatment: 'Emergency Cath Angioplasty',
+                location: 'Budh Vihar Phase I',
+                initials: 'KM',
+                avatarBg: 'bg-[#CEF5FA]',
+                avatarText: 'text-[#015B73]',
+                text: 'When my husband suffered severe chest angina at midnight, Brahm Shakti casualty team stabilized him in minutes. The 24x7 Cath Lab angioplasty saved his life. Eternally grateful.'
+              },
+              {
+                name: 'Mohd. Salim',
+                treatment: 'Maintenance Hemodialysis',
+                location: 'Pooth Khurd, Delhi',
+                initials: 'MS',
+                avatarBg: 'bg-blue-100',
+                avatarText: 'text-blue-800',
+                text: 'I have been coming to Brahm Shakti dialysis wing for 2 years. Ultra-pure water system, friendly nurses, and philanthropic trust rates have relieved my family completely.'
+              },
+              {
+                name: 'Anita Sharma',
+                treatment: 'Maternity & High-Risk Delivery',
+                location: 'Sector 24, Rohini',
+                initials: 'AS',
+                avatarBg: 'bg-rose-100',
+                avatarText: 'text-rose-800',
+                text: 'Under Dr. Manisha Jain’s gentle guidance, our twin delivery went smoothly. The Level-III NICU nursery and compassionate nursing staff gave us unmatched reassurance.'
+              },
+              // Duplicate items for continuous seamless loop
+              {
+                name: 'Satish Narang',
+                treatment: 'Total Knee Replacement',
+                location: 'Rohini, Sector 22',
+                initials: 'SN',
+                avatarBg: 'bg-amber-100',
+                avatarText: 'text-amber-800',
+                text: 'Dr. Kapil Goyal and the orthopaedic team at Brahm Shakti Hospital gave me a second chance to walk pain-free. Subsidized package made it truly affordable for our family.'
+              },
+              {
+                name: 'Kavita Mathur',
+                treatment: 'Emergency Cath Angioplasty',
+                location: 'Budh Vihar Phase I',
+                initials: 'KM',
+                avatarBg: 'bg-[#CEF5FA]',
+                avatarText: 'text-[#015B73]',
+                text: 'When my husband suffered severe chest angina at midnight, Brahm Shakti casualty team stabilized him in minutes. The 24x7 Cath Lab angioplasty saved his life. Eternally grateful.'
+              },
+              {
+                name: 'Mohd. Salim',
+                treatment: 'Maintenance Hemodialysis',
+                location: 'Pooth Khurd, Delhi',
+                initials: 'MS',
+                avatarBg: 'bg-blue-100',
+                avatarText: 'text-blue-800',
+                text: 'I have been coming to Brahm Shakti dialysis wing for 2 years. Ultra-pure water system, friendly nurses, and philanthropic trust rates have relieved my family completely.'
+              },
+              {
+                name: 'Anita Sharma',
+                treatment: 'Maternity & High-Risk Delivery',
+                location: 'Sector 24, Rohini',
+                initials: 'AS',
+                avatarBg: 'bg-rose-100',
+                avatarText: 'text-rose-800',
+                text: 'Under Dr. Manisha Jain’s gentle guidance, our twin delivery went smoothly. The Level-III NICU nursery and compassionate nursing staff gave us unmatched reassurance.'
+              }
+            ].map((t, idx) => (
+              <div
+                key={idx}
+                className="w-[290px] xs:w-[320px] sm:w-[360px] bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-slate-200/90 flex flex-col justify-between shrink-0 select-none hover:shadow-md transition-shadow"
+              >
+                <div>
+                  <div className="flex items-center gap-1 text-amber-400 mb-3">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-amber-400" />
+                    ))}
+                  </div>
+                  <p className="text-slate-600 text-xs sm:text-[13px] leading-relaxed italic">
+                    "{t.text}"
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-3">
+                  <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full ${t.avatarBg} ${t.avatarText} font-bold flex items-center justify-center text-xs shrink-0 shadow-2xs`}>
+                    {t.initials}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 text-xs sm:text-sm truncate">{t.name}</div>
+                    <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase truncate mt-0.5">
+                      {t.treatment} · {t.location}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Row 2: Auto-scrolling to the right */}
+          <div className="animate-marquee-right gap-4 sm:gap-6 px-4">
+            {[
+              {
+                name: 'Rajeshwar Singh',
+                treatment: 'Laparoscopic Surgery',
+                location: 'Rithala, Delhi',
+                initials: 'RS',
+                avatarBg: 'bg-indigo-100',
+                avatarText: 'text-indigo-800',
+                text: 'Dr. Nishant Verma’s surgical expertise is outstanding. Minimal incisions, discharged within 36 hours with zero post-operative pain. Cleanest hospital wards in North-West Delhi.'
+              },
+              {
+                name: 'Pooja Aggarwal',
+                treatment: 'Paediatric Emergency Care',
+                location: 'Narela, Delhi',
+                initials: 'PA',
+                avatarBg: 'bg-emerald-100',
+                avatarText: 'text-emerald-800',
+                text: 'When my 3-year-old daughter had high fever complications, the paediatric critical care unit reacted instantly. The doctors explained every medication with great empathy.'
+              },
+              {
+                name: 'Harpreet Kaur',
+                treatment: 'Endoscopic Sinus Surgery',
+                location: 'Pitampura, Delhi',
+                initials: 'HK',
+                avatarBg: 'bg-purple-100',
+                avatarText: 'text-purple-800',
+                text: 'Had suffered from chronic sinusitis for 5 years. The ENT day-care surgery at Brahm Shakti gave me permanent relief. Very courteous administration and billing desk.'
+              },
+              {
+                name: 'Dharmendra Verma',
+                treatment: 'Trauma & Fracture Fixation',
+                location: 'Bawana, Delhi',
+                initials: 'DV',
+                avatarBg: 'bg-amber-100',
+                avatarText: 'text-amber-800',
+                text: 'Admitted through emergency casualty following an accident. Immediate CT scans, round-the-clock surgeon availability, and cashless TPA insurance processing was seamless.'
+              },
+              // Duplicate items for continuous seamless loop
+              {
+                name: 'Rajeshwar Singh',
+                treatment: 'Laparoscopic Surgery',
+                location: 'Rithala, Delhi',
+                initials: 'RS',
+                avatarBg: 'bg-indigo-100',
+                avatarText: 'text-indigo-800',
+                text: 'Dr. Nishant Verma’s surgical expertise is outstanding. Minimal incisions, discharged within 36 hours with zero post-operative pain. Cleanest hospital wards in North-West Delhi.'
+              },
+              {
+                name: 'Pooja Aggarwal',
+                treatment: 'Paediatric Emergency Care',
+                location: 'Narela, Delhi',
+                initials: 'PA',
+                avatarBg: 'bg-emerald-100',
+                avatarText: 'text-emerald-800',
+                text: 'When my 3-year-old daughter had high fever complications, the paediatric critical care unit reacted instantly. The doctors explained every medication with great empathy.'
+              },
+              {
+                name: 'Harpreet Kaur',
+                treatment: 'Endoscopic Sinus Surgery',
+                location: 'Pitampura, Delhi',
+                initials: 'HK',
+                avatarBg: 'bg-purple-100',
+                avatarText: 'text-purple-800',
+                text: 'Had suffered from chronic sinusitis for 5 years. The ENT day-care surgery at Brahm Shakti gave me permanent relief. Very courteous administration and billing desk.'
+              },
+              {
+                name: 'Dharmendra Verma',
+                treatment: 'Trauma & Fracture Fixation',
+                location: 'Bawana, Delhi',
+                initials: 'DV',
+                avatarBg: 'bg-amber-100',
+                avatarText: 'text-amber-800',
+                text: 'Admitted through emergency casualty following an accident. Immediate CT scans, round-the-clock surgeon availability, and cashless TPA insurance processing was seamless.'
+              }
+            ].map((t, idx) => (
+              <div
+                key={idx}
+                className="w-[290px] xs:w-[320px] sm:w-[360px] bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-slate-200/90 flex flex-col justify-between shrink-0 select-none hover:shadow-md transition-shadow"
+              >
+                <div>
+                  <div className="flex items-center gap-1 text-amber-400 mb-3">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-amber-400" />
+                    ))}
+                  </div>
+                  <p className="text-slate-600 text-xs sm:text-[13px] leading-relaxed italic">
+                    "{t.text}"
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-3">
+                  <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full ${t.avatarBg} ${t.avatarText} font-bold flex items-center justify-center text-xs shrink-0 shadow-2xs`}>
+                    {t.initials}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 text-xs sm:text-sm truncate">{t.name}</div>
+                    <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase truncate mt-0.5">
+                      {t.treatment} · {t.location}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
 
       {/* Modals triggered from Max Healthcare cards */}
       <InternationalModal

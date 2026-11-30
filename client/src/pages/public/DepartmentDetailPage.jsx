@@ -228,57 +228,6 @@ export const DepartmentDetailPage = () => {
 
   return (
     <div className="min-h-screen bg-[#F4FBFD] text-slate-800 flex flex-col font-sans selection:bg-[#018AAE] selection:text-white overflow-x-hidden w-full max-w-full min-w-0">
-      {/* ----------------- 1. SUB-HEADER / BREADCRUMB STRIP ----------------- */}
-      <div className="bg-white border-b border-slate-100 py-2 sm:py-2.5 px-3 sm:px-6 lg:px-8 w-full max-w-full overflow-hidden">
-        <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 text-xs w-full min-w-0">
-          {/* Breadcrumb Left */}
-          <div className="flex items-center gap-1 sm:gap-1.5 text-slate-500 font-medium min-w-0 flex-1 overflow-hidden">
-            <Link to="/" className="hover:text-[#018AAE] flex items-center gap-1 shrink-0">
-              <Home className="w-3.5 h-3.5 text-[#018AAE]" />
-              <span className="hidden sm:inline">Home</span>
-            </Link>
-            <ChevronRight className="w-3 h-3 text-slate-300 shrink-0" />
-            <Link to="/departments" className="hover:text-[#018AAE] shrink-0">
-              <span className="hidden xs:inline">Departments</span>
-              <span className="xs:hidden">Depts</span>
-            </Link>
-            <ChevronRight className="w-3 h-3 text-slate-300 shrink-0" />
-            <span className="text-slate-800 font-bold truncate min-w-0 flex-1">
-              {department.name}
-            </span>
-          </div>
-
-          {/* Merged Right Utility Pill: Lab Result & Emergency (Inline, No Overlap) */}
-          <div className="inline-flex items-center bg-white border border-slate-200/90 shadow-2xs rounded-xl divide-x divide-slate-100 overflow-hidden shrink-0">
-            {/* 1. Lab Result (Redirects to Oncquest Online Lab Portal) */}
-            <a
-              href="https://itd.oncquest.net/oncquest/design/onlinelab"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-bold text-slate-700 hover:text-[#018AAE] hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
-            >
-              <FlaskConical className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#018AAE] transition-transform group-hover:scale-110 shrink-0" />
-              <span className="hidden xs:inline">Lab Result</span>
-              <span className="xs:hidden">Lab</span>
-            </a>
-
-            {/* 2. Emergency Trigger */}
-            <a
-              href="tel:7840089703"
-              className="group flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50/60 transition-colors cursor-pointer shrink-0"
-            >
-              <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-rose-600"></span>
-              </span>
-              <AlertCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-600 transition-transform group-hover:scale-110 shrink-0" />
-              <span className="hidden xs:inline">Emergency</span>
-              <span className="xs:hidden">SOS</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
       {/* ----------------- 2. TOP HORIZONTAL DEPARTMENTS STRIP (WITH ICONS) ----------------- */}
       {/* Desktop & Tablet: Horizontal Grid/Scroll Bar */}
       <div className="hidden md:block bg-white border-b border-slate-200 shadow-2xs py-3 px-4 sm:px-6 lg:px-8 overflow-x-auto no-scrollbar w-full max-w-full">

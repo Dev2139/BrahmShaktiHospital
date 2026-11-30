@@ -3,75 +3,73 @@ import User from '../models/User.js';
 import Patient from '../models/Patient.js';
 import { isMongoConnected } from '../config/db.js';
 import { usersData, patientsData } from '../data/seedData.js';
-import { sendOtpEmail } from '../services/emailService.js';
+import { sendOtpSms, normalizeIndianMobile } from '../services/smsService.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'brahm_shakti_hospital_jwt_secret_key_2026_secured';
 
 // In-memory OTP storage with TTL for high reliability
-// Map: email -> { otp, expiresAt, patientName, uhid, role, type }
+// Map: clean10Phone -> { otp, expiresAt, patientName, uhid, type }
 const otpStore = new Map();
 
-// Helper to generate 6-digit cryptographic-safe-like numerical OTP
+// Helper to generate 6-digit numerical OTP
 const generate6DigitOtp = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
+const findRegisteredByPhone = async (clean10) => {
+  let existingUser = null;
+  let existingPatient = null;
+
+  if (isMongoConnected) {
+    const phoneRegex = new RegExp(`${clean10}$`);
+    existingUser = await User.findOne({ phone: phoneRegex });
+    existingPatient = await Patient.findOne({ phone: phoneRegex });
+  }
+
+  if (!existingUser) {
+    existingUser = usersData.find((u) => u.phone && normalizeIndianMobile(u.phone) === clean10);
+  }
+  if (!existingPatient) {
+    existingPatient = patientsData.find((p) => p.phone && normalizeIndianMobile(p.phone) === clean10);
+  }
+
+  return { existingUser, existingPatient };
+};
+
 /**
  * POST /api/auth/send-otp
- * Body: { email, type: 'registered_patient' | 'new_patient' }
+ * Body: { phone, type: 'registered_patient' | 'new_patient', name? }
  *
- * For 'registered_patient':
- * 1. Checks if the user / patient exists in the system (Database or Seed Data).
- * 2. If NOT found, returns 404 with error message:
- *    "No registered patient account found with this email. Please register as a new patient."
- * 3. If found, generates 6-digit OTP, stores it with 10 min expiry, and sends via Nodemailer.
- *
- * For 'new_patient':
- * 1. Generates 6-digit OTP, stores it with 10 min expiry, and sends via Nodemailer.
+ * Dispatches a 6-digit SMS OTP via Ping4SMS (site.ping4sms.com).
  */
 export const sendOtp = async (req, res) => {
   try {
-    const { email, type = 'registered_patient' } = req.body;
+    const rawPhone = req.body.phone || req.body.mobile || '';
+    const type = req.body.type || 'registered_patient';
+    const clean10 = normalizeIndianMobile(rawPhone);
 
-    if (!email || !email.includes('@')) {
+    if (clean10.length !== 10) {
       return res.status(400).json({
         success: false,
-        message: 'A valid email address is required.'
+        message: 'A valid 10-digit mobile number is required.'
       });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
     let patientName = 'Valued Patient';
     let uhid = '';
 
     if (type === 'registered_patient') {
-      let existingUser = null;
-      let existingPatient = null;
+      const { existingUser, existingPatient } = await findRegisteredByPhone(clean10);
 
-      // 1. Check MongoDB if connected
-      if (isMongoConnected) {
-        existingUser = await User.findOne({ email: cleanEmail });
-        existingPatient = await Patient.findOne({ email: cleanEmail });
-      }
-
-      // 2. Check seed/in-memory fallback
-      if (!existingUser) {
-        existingUser = usersData.find((u) => u.email.toLowerCase() === cleanEmail);
-      }
-      if (!existingPatient) {
-        existingPatient = patientsData.find((p) => p.email && p.email.toLowerCase() === cleanEmail);
-      }
-
-      // If neither User nor Patient exists, reject with 404
       if (!existingUser && !existingPatient) {
         return res.status(404).json({
           success: false,
           userNotFound: true,
-          message: 'No registered patient account found with this email. Please register as a new patient.'
+          message:
+            'No registered patient account found with this mobile number. Please register as a new patient.'
         });
       }
 
-      // Determine patient name and UHID
       if (existingPatient) {
         patientName = existingPatient.name;
         uhid = existingPatient.uhid || existingPatient.patientId || '';
@@ -79,18 +77,14 @@ export const sendOtp = async (req, res) => {
         patientName = existingUser.name;
         uhid = existingUser.patientId || existingUser.uhid || '';
       }
-    } else {
-      // New patient registration flow
-      if (req.body.name) {
-        patientName = req.body.name;
-      }
+    } else if (req.body.name) {
+      patientName = req.body.name;
     }
 
-    // Generate 6-digit OTP
     const otp = generate6DigitOtp();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-    otpStore.set(cleanEmail, {
+    otpStore.set(clean10, {
       otp,
       expiresAt,
       patientName,
@@ -98,31 +92,28 @@ export const sendOtp = async (req, res) => {
       type
     });
 
-    console.log(`[OTP] Generated OTP ${otp} for ${cleanEmail} (Type: ${type}, Expires: 10m)`);
+    console.log(`[SMS OTP] Generated OTP ${otp} for +91${clean10} (Type: ${type}, Expires: 10m)`);
 
-    // Dispatch email via nodemailer
-    const emailResult = await sendOtpEmail({
-      to: cleanEmail,
+    const smsResult = await sendOtpSms({
+      to: clean10,
       otp,
-      patientName,
-      type,
-      uhid
+      patientName
     });
 
     return res.status(200).json({
       success: true,
-      message: `Verification OTP has been sent to ${cleanEmail}`,
-      email: cleanEmail,
+      message: `Verification OTP has been sent via SMS to +91 ${clean10}`,
+      phone: clean10,
       expiresInMinutes: 10,
-      previewUrl: emailResult.previewUrl || null,
-      // For local testing convenience if SMTP is not configured
-      demoOtp: process.env.NODE_ENV !== 'production' ? otp : undefined
+      simulated: smsResult.simulated,
+      // Provided in non-production or when Ping4SMS credentials are not yet configured
+      demoOtp: process.env.NODE_ENV !== 'production' || smsResult.simulated ? otp : undefined
     });
   } catch (error) {
     console.error('[sendOtp] Error:', error);
     return res.status(500).json({
       success: false,
-      message: 'Failed to dispatch verification OTP email.',
+      message: 'Failed to dispatch SMS verification OTP.',
       error: error.message
     });
   }
@@ -130,25 +121,25 @@ export const sendOtp = async (req, res) => {
 
 /**
  * POST /api/auth/verify-otp
- * Body: { email, otp, type }
- * Verifies the submitted OTP against stored OTP.
+ * Body: { phone, otp, type }
+ * Verifies the submitted SMS OTP against stored OTP.
  * For registered patients, establishes a session token and returns the user profile.
  */
 export const verifyOtp = async (req, res) => {
   try {
-    const { email, otp, type = 'registered_patient' } = req.body;
+    const rawPhone = req.body.phone || req.body.mobile || '';
+    const { otp, type = 'registered_patient' } = req.body;
+    const clean10 = normalizeIndianMobile(rawPhone);
 
-    if (!email || !otp) {
+    if (clean10.length !== 10 || !otp) {
       return res.status(400).json({
         success: false,
-        message: 'Email and 6-digit OTP code are required.'
+        message: '10-digit mobile number and 6-digit OTP code are required.'
       });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
     const cleanOtp = otp.toString().trim();
-
-    const storedData = otpStore.get(cleanEmail);
+    const storedData = otpStore.get(clean10);
 
     if (!storedData) {
       return res.status(400).json({
@@ -158,7 +149,7 @@ export const verifyOtp = async (req, res) => {
     }
 
     if (Date.now() > storedData.expiresAt) {
-      otpStore.delete(cleanEmail);
+      otpStore.delete(clean10);
       return res.status(400).json({
         success: false,
         message: 'Verification OTP has expired. Please request a new OTP.'
@@ -168,38 +159,27 @@ export const verifyOtp = async (req, res) => {
     if (storedData.otp !== cleanOtp) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid verification code. Please check your email and try again.'
+        message: 'Invalid verification code. Please check your SMS and try again.'
       });
     }
 
     // OTP is valid! Consume it.
-    otpStore.delete(cleanEmail);
-
-    // If registered patient, prepare user profile and sign JWT token
-    let patientProfile = null;
+    otpStore.delete(clean10);
 
     if (type === 'registered_patient') {
-      let existingUser = null;
-      let existingPatient = null;
+      const { existingUser, existingPatient } = await findRegisteredByPhone(clean10);
 
-      if (isMongoConnected) {
-        existingUser = await User.findOne({ email: cleanEmail });
-        existingPatient = await Patient.findOne({ email: cleanEmail });
-      }
-
-      if (!existingUser) {
-        existingUser = usersData.find((u) => u.email.toLowerCase() === cleanEmail);
-      }
-      if (!existingPatient) {
-        existingPatient = patientsData.find((p) => p.email && p.email.toLowerCase() === cleanEmail);
-      }
-
-      patientProfile = {
+      const patientProfile = {
         name: existingPatient?.name || existingUser?.name || storedData.patientName,
-        email: cleanEmail,
+        email: existingPatient?.email || existingUser?.email || '',
         role: 'patient',
-        phone: existingPatient?.phone || existingUser?.phone || '+91-9871023456',
-        uhid: existingPatient?.uhid || existingPatient?.patientId || existingUser?.patientId || storedData.uhid || `BSH-${new Date().getFullYear()}-001`,
+        phone: existingPatient?.phone || existingUser?.phone || `+91-${clean10}`,
+        uhid:
+          existingPatient?.uhid ||
+          existingPatient?.patientId ||
+          existingUser?.patientId ||
+          storedData.uhid ||
+          `BSH-${new Date().getFullYear()}-001`,
         gender: existingPatient?.gender || 'Other',
         bloodGroup: existingPatient?.bloodGroup || 'Unknown'
       };
@@ -207,7 +187,8 @@ export const verifyOtp = async (req, res) => {
       const token = jwt.sign(
         {
           id: existingUser?._id || existingPatient?._id || `pat-${Date.now()}`,
-          email: cleanEmail,
+          phone: patientProfile.phone,
+          email: patientProfile.email,
           name: patientProfile.name,
           role: 'patient',
           uhid: patientProfile.uhid
@@ -219,17 +200,16 @@ export const verifyOtp = async (req, res) => {
       return res.status(200).json({
         success: true,
         verified: true,
-        message: 'Email OTP verified successfully.',
+        message: 'Mobile OTP verified successfully.',
         token,
         user: patientProfile
       });
     }
 
-    // For new patient registration flow, confirm email verification
     return res.status(200).json({
       success: true,
       verified: true,
-      message: 'Email OTP verified successfully.'
+      message: 'Mobile OTP verified successfully.'
     });
   } catch (error) {
     console.error('[verifyOtp] Error:', error);

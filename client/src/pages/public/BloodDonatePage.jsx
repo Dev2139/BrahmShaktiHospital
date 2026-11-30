@@ -12,6 +12,7 @@ import {
   Clock,
   ShieldCheck,
   CheckCircle2,
+  Check,
   AlertTriangle,
   ArrowRight,
   ArrowLeft,
@@ -29,6 +30,22 @@ import api from '../../services/api';
 import toast from 'react-hot-toast';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', "Don't Know"];
+const TITLES = ['Mr', 'Mrs', 'Ms', 'Master', 'Other'];
+const GENDERS = ['Male', 'Female', 'Transgender', 'Other', 'Prefer not to say'];
+const MARITAL_STATUSES = ['Single', 'Married', 'Other', 'Prefer not to say'];
+const CITIES = [
+  'Delhi',
+  'New Delhi',
+  'Rohini',
+  'Pitampura',
+  'Narela',
+  'Bawana',
+  'Gurugram',
+  'Noida',
+  'Ghaziabad',
+  'Faridabad',
+  'Other'
+];
 
 const CENTRES = [
   'Brahm Shakti Hospital - Main Blood Bank (U-1/78, Budh Vihar, Delhi-110086)',
@@ -37,34 +54,41 @@ const CENTRES = [
 ];
 
 const TIME_SLOTS = [
-  'Morning Slot (09:00 AM - 12:00 PM)',
-  'Afternoon Slot (12:00 PM - 03:00 PM)',
-  'Evening Slot (03:00 PM - 06:00 PM)'
+  '12:00 PM - 12:30 PM',
+  '12:30 PM - 01:00 PM',
+  '01:00 PM - 01:30 PM',
+  '01:30 PM - 02:00 PM'
 ];
 
 export const BloodDonatePage = () => {
   // Step state: 1 = Registration, 2 = OTP Verification, 3 = Appointment Confirmation
   const [currentStep, setCurrentStep] = useState(1);
 
+  const todayIso = new Date().toISOString().split('T')[0];
+
   // Form Fields
   const [formData, setFormData] = useState({
+    title: 'Mr',
     fullName: '',
     mobileNumber: '',
     email: '',
     dateOfBirth: '',
     gender: 'Male',
-    bloodGroup: 'O+',
-    city: 'Delhi',
+    maritalStatus: 'Single',
+    bloodGroup: '',
+    city: '',
     donationCentre: CENTRES[0],
+    preferredDate: todayIso,
     timeSlot: TIME_SLOTS[0],
-    agreedToTerms: true
+    agreedToTerms: false
   });
 
   // OTP State
   const [otpCode, setOtpCode] = useState(['', '', '', '', '', '']);
-  const [otpTimer, setOtpTimer] = useState(30);
+  const [otpTimer, setOtpTimer] = useState(45);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [demoOtpHint, setDemoOtpHint] = useState('');
 
   // Final Confirmed Result
   const [confirmedAppointment, setConfirmedAppointment] = useState(null);
@@ -85,7 +109,7 @@ export const BloodDonatePage = () => {
   };
 
   // Step 1: Submit Registration -> Go to OTP Verification
-  const handleRegistrationSubmit = (e) => {
+  const handleRegistrationSubmit = async (e) => {
     e.preventDefault();
     if (!formData.fullName.trim()) {
       toast.error('Please enter your full name');
@@ -95,12 +119,38 @@ export const BloodDonatePage = () => {
       toast.error('Please enter a valid 10-digit mobile number');
       return;
     }
+    if (!formData.bloodGroup) {
+      toast.error('Please select your blood group');
+      return;
+    }
+    if (!formData.city) {
+      toast.error('Please select your city');
+      return;
+    }
+    if (!formData.preferredDate) {
+      toast.error('Please select a preferred donation date');
+      return;
+    }
     if (!formData.agreedToTerms) {
       toast.error('Please accept the voluntary blood donation agreement');
       return;
     }
 
-    setOtpTimer(30);
+    try {
+      const res = await api.post('/auth/send-otp', {
+        phone: formData.mobileNumber,
+        type: 'new_patient',
+        name: formData.fullName
+      });
+      if (res.data?.demoOtp) {
+        setDemoOtpHint(res.data.demoOtp);
+      }
+    } catch {
+      // Fallback gracefully if server OTP service is offline
+    }
+
+    setOtpTimer(45);
+    setOtpCode(['', '', '', '', '', '']);
     setCurrentStep(2);
     toast.success(`OTP sent to +91 ${formData.mobileNumber}`);
   };
@@ -128,8 +178,20 @@ export const BloodDonatePage = () => {
     }
   };
 
-  const handleResendOtp = () => {
-    setOtpTimer(30);
+  const handleResendOtp = async () => {
+    try {
+      const res = await api.post('/auth/send-otp', {
+        phone: formData.mobileNumber,
+        type: 'new_patient',
+        name: formData.fullName
+      });
+      if (res.data?.demoOtp) {
+        setDemoOtpHint(res.data.demoOtp);
+      }
+    } catch {
+      // Fallback
+    }
+    setOtpTimer(45);
     setOtpCode(['', '', '', '', '', '']);
     toast.success(`New OTP sent to +91 ${formData.mobileNumber}`);
   };
@@ -168,43 +230,48 @@ export const BloodDonatePage = () => {
         ]
       };
 
+      const dateObj = formData.preferredDate ? new Date(formData.preferredDate) : new Date(Date.now() + 86400000);
+      const formattedApptDate = `${dateObj.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      })} (${dateObj.toLocaleDateString('en-US', { weekday: 'long' })})`;
+
       const res = await api.post('/blood-bank/donation-applications', payload);
-      const donationId = res.data?.data?.donationId || `DON-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const donationId = res.data?.data?.donationId || `BSHDB${new Date().toISOString().slice(0, 10).replace(/-/g, '')}001`;
 
       setConfirmedAppointment({
         donationId: donationId,
         donorName: formData.fullName,
         donorPhone: formData.mobileNumber,
+        email: formData.email,
         bloodGroup: formData.bloodGroup,
         donationCentre: formData.donationCentre,
         timeSlot: formData.timeSlot,
-        date: new Date(Date.now() + 86400000).toLocaleDateString('en-IN', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric'
-        })
+        date: formattedApptDate
       });
 
       setCurrentStep(3);
       toast.success('Donation registration confirmed successfully!');
     } catch (err) {
       console.warn('API submission note:', err);
+      const dateObj = formData.preferredDate ? new Date(formData.preferredDate) : new Date(Date.now() + 86400000);
+      const formattedApptDate = `${dateObj.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      })} (${dateObj.toLocaleDateString('en-US', { weekday: 'long' })})`;
       // Seamless graceful fallback with generated registration ID
-      const donationId = `DON-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const donationId = `BSHDB${new Date().toISOString().slice(0, 10).replace(/-/g, '')}001`;
       setConfirmedAppointment({
         donationId: donationId,
         donorName: formData.fullName,
         donorPhone: formData.mobileNumber,
+        email: formData.email,
         bloodGroup: formData.bloodGroup,
         donationCentre: formData.donationCentre,
         timeSlot: formData.timeSlot,
-        date: new Date(Date.now() + 86400000).toLocaleDateString('en-IN', {
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric'
-        })
+        date: formattedApptDate
       });
       setCurrentStep(3);
       toast.success('Donation registration confirmed!');
@@ -219,68 +286,34 @@ export const BloodDonatePage = () => {
   };
 
   return (
-    <div className="bg-[#F0FBFC] text-slate-800 font-sans selection:bg-[#018AAE] selection:text-white w-full max-w-full overflow-x-hidden min-w-0 pb-16">
-      
-      {/* ----------------- 1. BREADCRUMB STRIP ----------------- */}
-      <div className="bg-white border-b border-slate-200/90 py-2.5 px-4 sm:px-6 lg:px-8 w-full max-w-full">
-        <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1.5 text-slate-500 font-medium min-w-0">
-            <Link to="/" className="hover:text-[#018AAE] flex items-center gap-1 shrink-0">
-              <HomeIcon className="w-3.5 h-3.5 text-[#018AAE]" />
-              <span>Home</span>
-            </Link>
-            <ChevronRight className="w-3 h-3 text-slate-300 shrink-0" />
-            <Link to="/blood-bank" className="hover:text-[#018AAE] shrink-0">
-              Blood Bank
-            </Link>
-            <ChevronRight className="w-3 h-3 text-slate-300 shrink-0" />
-            <span className="text-slate-800 font-bold truncate">Donate Blood</span>
-          </div>
+    <div className="bg-[#F0FBFC] text-slate-800 font-sans selection:bg-[#018AAE] selection:text-white w-full max-w-full overflow-x-clip min-w-0 pb-8">
+      {/* ----------------- 2. COMPACT HERO HEADER SECTION (FULL-BLEED BG) ----------------- */}
+      <section
+        className="relative pt-10 lg:pt-14 pb-8 sm:pb-10 px-4 sm:px-6 lg:px-8 border-b border-teal-100 overflow-hidden bg-cover bg-[center_45%] bg-no-repeat"
+        style={{
+          backgroundImage: "url('/assets/images/donate_blood_hero_banner.jpg')"
+        }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-r from-[#EBF8FA]/90 via-[#EBF8FA]/45 to-transparent pointer-events-none" />
 
-          <div className="hidden sm:flex items-center gap-2 text-slate-600 text-xs shrink-0">
-            <PhoneCall className="w-3.5 h-3.5 text-[#018AAE]" />
-            <span>Blood Bank Desk: <a href="tel:7982897603" className="font-black text-[#018AAE] hover:underline">7982897603</a></span>
-          </div>
-        </div>
-      </div>
-
-      {/* ----------------- 2. HERO HEADER SECTION (MATCHING EXACT VISUAL) ----------------- */}
-      <section className="relative bg-gradient-to-r from-[#EBF8FA] via-[#E2F4FE] to-[#D8F0FD] py-8 sm:py-10 px-4 sm:px-6 lg:px-8 border-b border-teal-100 overflow-hidden">
-        {/* Ambient glow */}
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#0DAFD5]/15 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          {/* Left Title & Tagline */}
-          <div className="space-y-2">
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-black text-[#0B2545] tracking-tight">
+        <div className="max-w-7xl mx-auto relative z-10">
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-4xl font-serif font-black text-[#0B2545] tracking-tight">
               Donate Blood
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 font-medium max-w-xl">
+            <p className="text-xs sm:text-sm text-slate-700 font-medium max-w-xl">
               Be a hero. Donate blood and help save lives.
             </p>
-          </div>
-
-          {/* Right Visual Image (Gloved hands holding 3D blood droplet + ECG pulse) */}
-          <div className="relative shrink-0 flex items-center justify-center md:justify-end">
-            <img
-              src="/assets/images/donate_blood_header.jpg"
-              alt="Donate Blood Hands and Heartbeat Visual"
-              className="h-20 sm:h-24 lg:h-28 w-auto object-contain rounded-xl shadow-xs"
-              onError={(e) => {
-                e.target.style.display = 'none';
-              }}
-            />
           </div>
         </div>
       </section>
 
-      {/* ----------------- 3. PROGRESS STEP BAR (3 STEPS ONLY AS REQUESTED) ----------------- */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-5 sm:-mt-6 relative z-20">
-        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-md p-4 sm:p-5">
+      {/* ----------------- 3. PROGRESS STEP BAR (3 STEPS) ----------------- */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-3 relative z-20">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-3 sm:p-3.5">
           <div className="grid grid-cols-3 items-center relative">
-            
             {/* Connecting Track Line */}
-            <div className="absolute left-1/6 right-1/6 top-5 sm:top-6 -translate-y-1/2 h-1 bg-slate-200 z-0">
+            <div className="absolute left-1/6 right-1/6 top-4 sm:top-5 -translate-y-1/2 h-0.5 bg-slate-200 z-0">
               <div
                 className="h-full bg-[#018AAE] transition-all duration-500 rounded-full"
                 style={{
@@ -291,17 +324,24 @@ export const BloodDonatePage = () => {
 
             {/* STEP 1: Registration */}
             <div className="relative z-10 flex flex-col items-center text-center cursor-pointer" onClick={() => currentStep > 1 && setCurrentStep(1)}>
-              <div
-                className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all shadow-sm ${
-                  currentStep >= 1
-                    ? 'bg-[#018AAE] text-white ring-4 ring-teal-100'
-                    : 'bg-slate-100 text-slate-400 border border-slate-200'
-                }`}
-              >
-                <User className="w-4 h-4 sm:w-5 sm:h-5" />
+              <div className="relative">
+                <div
+                  className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs transition-all shadow-xs ${
+                    currentStep >= 1
+                      ? 'bg-[#018AAE] text-white ring-4 ring-teal-100'
+                      : 'bg-slate-100 text-slate-400 border border-slate-200'
+                  }`}
+                >
+                  <User className="w-4 h-4" />
+                </div>
+                {currentStep >= 1 && (
+                  <span className="absolute -top-0.5 -right-1 w-4 h-4 rounded-full bg-[#018AAE] border-2 border-white text-white flex items-center justify-center">
+                    <CheckCircle2 className="w-2.5 h-2.5" />
+                  </span>
+                )}
               </div>
-              <span className={`text-[11px] sm:text-xs mt-2 font-black tracking-tight ${
-                currentStep >= 1 ? 'text-[#018AAE]' : 'text-slate-500'
+              <span className={`text-[11px] mt-1 font-black tracking-tight border-b-2 pb-0.5 ${
+                currentStep === 1 ? 'text-[#018AAE] border-[#018AAE]' : 'text-slate-600 border-transparent'
               }`}>
                 Registration
               </span>
@@ -310,16 +350,16 @@ export const BloodDonatePage = () => {
             {/* STEP 2: OTP Verification */}
             <div className="relative z-10 flex flex-col items-center text-center">
               <div
-                className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all shadow-sm ${
+                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs transition-all shadow-xs ${
                   currentStep >= 2
                     ? 'bg-[#018AAE] text-white ring-4 ring-teal-100'
                     : 'bg-slate-100 text-slate-400 border border-slate-200'
                 }`}
               >
-                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
+                <ShieldCheck className="w-4 h-4" />
               </div>
-              <span className={`text-[11px] sm:text-xs mt-2 font-black tracking-tight ${
-                currentStep >= 2 ? 'text-[#018AAE]' : 'text-slate-500'
+              <span className={`text-[11px] mt-1 font-bold tracking-tight border-b-2 pb-0.5 ${
+                currentStep === 2 ? 'text-[#018AAE] font-black border-[#018AAE]' : currentStep > 2 ? 'text-[#018AAE] border-transparent' : 'text-slate-500 border-transparent'
               }`}>
                 OTP Verification
               </span>
@@ -328,58 +368,79 @@ export const BloodDonatePage = () => {
             {/* STEP 3: Appointment Confirmation */}
             <div className="relative z-10 flex flex-col items-center text-center">
               <div
-                className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all shadow-sm ${
+                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs transition-all shadow-xs ${
                   currentStep === 3
-                    ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
+                    ? 'bg-[#018AAE] text-white ring-4 ring-teal-100'
                     : 'bg-slate-100 text-slate-400 border border-slate-200'
                 }`}
               >
-                <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
+                <Calendar className="w-4 h-4" />
               </div>
-              <span className={`text-[11px] sm:text-xs mt-2 font-black tracking-tight ${
-                currentStep === 3 ? 'text-emerald-700 font-black' : 'text-slate-500'
+              <span className={`text-[11px] mt-1 font-bold tracking-tight border-b-2 pb-0.5 ${
+                currentStep === 3 ? 'text-[#018AAE] font-black border-[#018AAE]' : 'text-slate-500 border-transparent'
               }`}>
                 Appointment Confirmation
               </span>
             </div>
-
           </div>
         </div>
       </section>
 
-      {/* ----------------- 4. MAIN CONTENT AREA (2-COLUMN MATCHING REFERENCE) ----------------- */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 sm:mt-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      {/* ----------------- 4. MAIN CONTENT AREA (2-COLUMN EXACT MATCH, NO FORM SCROLL) ----------------- */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           
-          {/* ================= LEFT COLUMN: FORM / OTP / CONFIRMATION (COL-SPAN-8) ================= */}
-          <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
+          {/* ================= LEFT COLUMN: FORM / OTP / CONFIRMATION ================= */}
+          <div className={`${currentStep === 3 ? 'lg:col-span-12' : 'lg:col-span-8'} bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-5`}>
             
             {/* ---------------- STEP 1: REGISTRATION FORM ---------------- */}
             {currentStep === 1 && (
-              <form onSubmit={handleRegistrationSubmit} className="space-y-6">
+              <form onSubmit={handleRegistrationSubmit} className="space-y-2.5">
                 
                 {/* Header Pill */}
                 <div>
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#018AAE] text-white text-xs font-black shadow-xs">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#018AAE] text-white text-xs font-black shadow-xs">
                     <Droplet className="w-3.5 h-3.5 fill-white text-white" />
-                    <span>Guest Donor Registration</span>
+                    <span>Donor Registration</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                  <p className="text-[11px] sm:text-xs text-slate-600 mt-1">
                     Fill in the details below to register as a blood donor. This will help us schedule your donation appointment.
                   </p>
                 </div>
 
-                {/* Form Fields: 2-Column Responsive Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                {/* Form Fields: 2-Column Compact Grid matching exact reference */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                   
-                  {/* Full Name */}
+                  {/* 1. Title (Radio Row) */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Title <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+                      {TITLES.map((t) => (
+                        <label key={t} className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="donorTitle"
+                            value={t}
+                            checked={formData.title === t}
+                            onChange={(e) => handleInputChange('title', e.target.value)}
+                            className="accent-[#018AAE] cursor-pointer"
+                          />
+                          <span>{t}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 2. Full Name */}
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       Full Name <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <User className="w-4 h-4" />
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <User className="w-3.5 h-3.5" />
                       </div>
                       <input
                         type="text"
@@ -387,19 +448,19 @@ export const BloodDonatePage = () => {
                         value={formData.fullName}
                         onChange={(e) => handleInputChange('fullName', e.target.value)}
                         placeholder="Enter your full name"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-slate-50/50 hover:bg-white"
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-white"
                       />
                     </div>
                   </div>
 
-                  {/* Mobile Number */}
+                  {/* 3. Mobile Number */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       Mobile Number <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <Phone className="w-4 h-4" />
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <Phone className="w-3.5 h-3.5" />
                       </div>
                       <input
                         type="tel"
@@ -408,84 +469,109 @@ export const BloodDonatePage = () => {
                         value={formData.mobileNumber}
                         onChange={(e) => handleInputChange('mobileNumber', e.target.value.replace(/\D/g, ''))}
                         placeholder="Enter 10-digit mobile number"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-slate-50/50 hover:bg-white"
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-white"
                       />
                     </div>
                   </div>
 
-                  {/* Email (Optional) */}
+                  {/* 4. Email (Optional) */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       Email <span className="text-slate-400 font-normal">(Optional)</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <Mail className="w-4 h-4" />
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <Mail className="w-3.5 h-3.5" />
                       </div>
                       <input
                         type="email"
                         value={formData.email}
                         onChange={(e) => handleInputChange('email', e.target.value)}
                         placeholder="Enter your email address"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-slate-50/50 hover:bg-white"
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-white"
                       />
                     </div>
                   </div>
 
-                  {/* Date of Birth */}
+                  {/* 5. Date of Birth */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       Date of Birth <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <Calendar className="w-4 h-4" />
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <Calendar className="w-3.5 h-3.5" />
                       </div>
                       <input
                         type="date"
                         required
                         value={formData.dateOfBirth}
                         onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-slate-50/50 hover:bg-white cursor-pointer"
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-white cursor-pointer"
                       />
                     </div>
                   </div>
 
-                  {/* Gender */}
+                  {/* 6. Gender (Radio Row) */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       Gender <span className="text-rose-500">*</span>
                     </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <UserCheck className="w-4 h-4" />
-                      </div>
-                      <select
-                        value={formData.gender}
-                        onChange={(e) => handleInputChange('gender', e.target.value)}
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-slate-50/50 hover:bg-white cursor-pointer"
-                      >
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                      </select>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-1.5">
+                      {GENDERS.map((g) => (
+                        <label key={g} className="inline-flex items-center gap-1 text-[11px] text-slate-700 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="donorGender"
+                            value={g}
+                            checked={formData.gender === g}
+                            onChange={(e) => handleInputChange('gender', e.target.value)}
+                            className="accent-[#018AAE] cursor-pointer"
+                          />
+                          <span>{g}</span>
+                        </label>
+                      ))}
                     </div>
                   </div>
 
-                  {/* Blood Group */}
+                  {/* 7. Marital Status (Radio Row) */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Marital Status <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+                      {MARITAL_STATUSES.map((m) => (
+                        <label key={m} className="inline-flex items-center gap-1 text-[11px] text-slate-700 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="donorMaritalStatus"
+                            value={m}
+                            checked={formData.maritalStatus === m}
+                            onChange={(e) => handleInputChange('maritalStatus', e.target.value)}
+                            className="accent-[#018AAE] cursor-pointer"
+                          />
+                          <span>{m}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 8. Blood Group */}
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       Blood Group <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <Droplet className="w-4 h-4 text-rose-500" />
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <Droplet className="w-3.5 h-3.5 text-rose-500" />
                       </div>
                       <select
+                        required
                         value={formData.bloodGroup}
                         onChange={(e) => handleInputChange('bloodGroup', e.target.value)}
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-slate-50/50 hover:bg-white cursor-pointer font-bold"
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-white cursor-pointer font-medium"
                       >
+                        <option value="">Select Blood Group</option>
                         {BLOOD_GROUPS.map((group) => (
                           <option key={group} value={group}>
                             {group}
@@ -495,39 +581,44 @@ export const BloodDonatePage = () => {
                     </div>
                   </div>
 
-                  {/* City */}
+                  {/* 9. City */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       City <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <MapPin className="w-4 h-4" />
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <MapPin className="w-3.5 h-3.5" />
                       </div>
-                      <input
-                        type="text"
+                      <select
                         required
                         value={formData.city}
                         onChange={(e) => handleInputChange('city', e.target.value)}
-                        placeholder="Enter your city"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-slate-50/50 hover:bg-white"
-                      />
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-white cursor-pointer font-medium"
+                      >
+                        <option value="">Select City</option>
+                        {CITIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
 
-                  {/* Preferred Donation Centre */}
+                  {/* 10. Preferred Donation Centre */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
                       Preferred Donation Centre <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <Building2 className="w-4 h-4" />
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <Building2 className="w-3.5 h-3.5" />
                       </div>
                       <select
                         value={formData.donationCentre}
                         onChange={(e) => handleInputChange('donationCentre', e.target.value)}
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-slate-50/50 hover:bg-white cursor-pointer"
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-white cursor-pointer truncate"
                       >
                         {CENTRES.map((centre, idx) => (
                           <option key={idx} value={centre}>
@@ -537,40 +628,85 @@ export const BloodDonatePage = () => {
                       </select>
                     </div>
                   </div>
-
                 </div>
 
-                {/* Preferred Time Slot (Full Width) */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Preferred Date &amp; Time Slot <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <Clock className="w-4 h-4" />
+                {/* Donation Appointment Preference Box */}
+                <div className="rounded-2xl bg-[#F2FAFC] border border-[#C7EEF6] p-3 space-y-2">
+                  <div className="flex items-center gap-1.5 text-xs font-black text-[#0B2545]">
+                    <CalendarDays className="w-4 h-4 text-[#018AAE]" />
+                    <span>Donation Appointment Preference</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+                    {/* 1. Select Preferred Date */}
+                    <div className="sm:col-span-5 space-y-1">
+                      <label className="block text-[11px] font-bold text-slate-700">
+                        1. Select Preferred Date <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                          <Calendar className="w-3.5 h-3.5" />
+                        </div>
+                        <input
+                          type="date"
+                          required
+                          min={todayIso}
+                          value={formData.preferredDate}
+                          onChange={(e) => handleInputChange('preferredDate', e.target.value)}
+                          className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 bg-white focus:outline-none focus:border-[#018AAE] cursor-pointer"
+                        />
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>Selected donation date</span>
+                      </div>
                     </div>
-                    <select
-                      value={formData.timeSlot}
-                      onChange={(e) => handleInputChange('timeSlot', e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#018AAE] focus:ring-1 focus:ring-[#018AAE] transition-all bg-slate-50/50 hover:bg-white cursor-pointer"
-                    >
-                      {TIME_SLOTS.map((slot, idx) => (
-                        <option key={idx} value={slot}>
-                          {slot}
-                        </option>
-                      ))}
-                    </select>
+
+                    {/* 2. Select Available Time Slot (2x2 Grid Pills) */}
+                    <div className="sm:col-span-7 space-y-1">
+                      <label className="block text-[11px] font-bold text-slate-700">
+                        2. Select Available Time Slot <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {TIME_SLOTS.map((slot) => {
+                          const isActive = formData.timeSlot === slot;
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              onClick={() => handleInputChange('timeSlot', slot)}
+                              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                                isActive
+                                  ? 'bg-[#E6F7FA] border-[#018AAE] text-[#018AAE] shadow-2xs'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:border-[#73E0EF]'
+                              }`}
+                            >
+                              <span>{slot}</span>
+                              {isActive && <CheckCircle2 className="w-3 h-3 text-[#018AAE] shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Timing Info Strip */}
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E5F6FA] border border-[#BCEAF4] text-[10px] sm:text-[11px] text-slate-600 font-medium">
+                    <Info className="w-3.5 h-3.5 text-[#018AAE] shrink-0" />
+                    <span>
+                      Time slots are available from 2 hours after the current time. Choose your preferred 30-minute window.
+                    </span>
                   </div>
                 </div>
 
                 {/* Checkbox Agreement */}
-                <div className="pt-2">
-                  <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer select-none">
+                <div>
+                  <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={formData.agreedToTerms}
                       onChange={(e) => handleInputChange('agreedToTerms', e.target.checked)}
-                      className="mt-0.5 rounded border-slate-300 text-[#018AAE] focus:ring-[#018AAE] cursor-pointer"
+                      className="rounded border-slate-300 text-[#018AAE] focus:ring-[#018AAE] cursor-pointer"
                     />
                     <span>
                       I agree to donate blood voluntarily and understand that donation is unpaid.
@@ -578,14 +714,21 @@ export const BloodDonatePage = () => {
                   </label>
                 </div>
 
-                {/* Submit Button */}
-                <div className="pt-2 flex justify-center">
+                {/* Bottom Action Row: Back + Continue to Mobile Verification */}
+                <div className="pt-1 flex items-center justify-between gap-3">
+                  <Link
+                    to="/blood-bank"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-slate-300 hover:border-[#018AAE] text-slate-700 hover:text-[#018AAE] text-xs font-bold transition-colors bg-white"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back</span>
+                  </Link>
+
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-gradient-to-r from-[#018AAE] via-[#0DAFD5] to-[#018AAE] bg-[length:200%_auto] hover:bg-right text-white text-xs sm:text-sm font-bold shadow-md shadow-[#018AAE]/20 hover:shadow-lg transition-all duration-300 active:scale-95 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#018AAE]/20 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                   >
-                    <Calendar className="w-4 h-4" />
-                    <span>Submit Donor Registration</span>
+                    <span>Continue to Mobile Verification</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -593,220 +736,261 @@ export const BloodDonatePage = () => {
               </form>
             )}
 
-            {/* ---------------- STEP 2: OTP VERIFICATION ---------------- */}
+            {/* ---------------- STEP 2: OTP VERIFICATION (EXACT MATCH TO REFERENCE) ---------------- */}
             {currentStep === 2 && (
-              <form onSubmit={handleVerifyOtp} className="space-y-6">
-                
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
+                {/* Top Pill */}
                 <div>
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#018AAE] text-white text-xs font-black shadow-xs">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#018AAE] text-white text-xs font-black shadow-xs">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Mobile OTP Verification</span>
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
-                    Enter Verification Code
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                    We've sent a 6-digit verification code to{' '}
-                    <strong className="text-slate-900">+91 {formData.mobileNumber}</strong>.
-                    Please enter the code to confirm your donor registration.
-                  </p>
                 </div>
 
-                {/* OTP Input Boxes */}
-                <div className="py-4">
-                  <div className="flex items-center justify-center gap-2 sm:gap-3 max-w-sm mx-auto">
-                    {otpCode.map((digit, idx) => (
-                      <input
-                        key={idx}
-                        id={`otp-box-${idx}`}
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={1}
-                        value={digit}
-                        onChange={(e) => handleOtpChange(idx, e.target.value)}
-                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                        className="w-11 h-12 sm:w-12 sm:h-14 text-center text-lg sm:text-xl font-black rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-[#018AAE] focus:ring-2 focus:ring-[#018AAE]/20 transition-all text-slate-800"
-                      />
-                    ))}
+                {/* 2-Column Inner Layout: Left Illustration + Right OTP Entry */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center py-1">
+                  {/* Left: Smartphone & Shield Illustration */}
+                  <div className="md:col-span-4 flex items-center justify-center">
+                    <img
+                      src="/assets/images/otp_phone_shield.jpg"
+                      alt="Mobile OTP Verification"
+                      className="w-40 sm:w-44 h-auto object-contain select-none"
+                    />
                   </div>
 
-                  {/* Resend Timer & Button */}
-                  <div className="mt-4 text-center">
-                    {otpTimer > 0 ? (
-                      <div className="text-xs text-slate-500 font-medium">
-                        Resend code in <span className="font-bold text-[#018AAE]">{otpTimer}s</span>
+                  {/* Right: Enter 6-Digit OTP */}
+                  <div className="md:col-span-8 md:border-l md:border-slate-100 md:pl-6 text-center space-y-3">
+                    <div className="space-y-1">
+                      <h3 className="text-lg sm:text-xl font-black text-[#0B2545] tracking-tight">
+                        Enter the 6-Digit OTP
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        We have sent a 6-digit OTP to your mobile number
+                      </p>
+                      <div className="text-sm sm:text-base font-black text-[#0B2545] tracking-wide">
+                        +91 {formData.mobileNumber.slice(0, 5)} {formData.mobileNumber.slice(5)}
                       </div>
-                    ) : (
+                    </div>
+
+                    {/* 6 Individual OTP Boxes */}
+                    <div className="flex items-center justify-center gap-2 sm:gap-2.5 pt-1">
+                      {otpCode.map((digit, idx) => (
+                        <input
+                          key={idx}
+                          id={`otp-box-${idx}`}
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={1}
+                          value={digit}
+                          onChange={(e) => handleOtpChange(idx, e.target.value)}
+                          onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                          className="w-10 h-11 sm:w-11 sm:h-12 text-center text-base sm:text-lg font-black rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-[#018AAE] focus:ring-2 focus:ring-[#018AAE]/20 transition-all text-slate-800 shadow-2xs"
+                        />
+                      ))}
+                    </div>
+
+                    {/* Validity Note */}
+                    <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 font-medium">
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <span>OTP is valid for 5 minutes</span>
+                    </div>
+
+                    {demoOtpHint && (
+                      <div className="text-[11px] text-[#018AAE] font-bold bg-[#F0FBFC] border border-[#B6EEF6] rounded-full px-3 py-0.5 inline-block">
+                        Test OTP: {demoOtpHint}
+                      </div>
+                    )}
+
+                    {/* Verify OTP + Resend OTP Buttons */}
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                      <button
+                        type="submit"
+                        disabled={isVerifyingOtp}
+                        className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                      >
+                        {isVerifyingOtp ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Verifying...</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>Verify OTP</span>
+                          </>
+                        )}
+                      </button>
+
                       <button
                         type="button"
+                        disabled={otpTimer > 0}
                         onClick={handleResendOtp}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#018AAE] hover:underline cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border border-slate-300 bg-white text-slate-700 hover:border-[#018AAE] hover:text-[#018AAE] disabled:opacity-70 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold transition-all cursor-pointer"
                       >
-                        <RefreshCw className="w-3 h-3" />
-                        <span>Resend OTP Code</span>
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>
+                          Resend OTP {otpTimer > 0 ? `(00:${String(otpTimer).padStart(2, '0')})` : ''}
+                        </span>
                       </button>
-                    )}
-                  </div>
-
-                  <div className="text-center mt-2">
-                    <span className="text-[11px] text-slate-400 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
-                      Demo verification: enter any 6 digits (e.g. 123456)
-                    </span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Actions */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                {/* Info Strip */}
+                <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#EEF8FC] border border-[#CBEFF8] text-[11px] sm:text-xs text-slate-600 font-medium">
+                  <Info className="w-4 h-4 text-[#018AAE] shrink-0" />
+                  <span>
+                    Didn't receive the OTP? Please check your SMS inbox or click on Resend OTP after 45 seconds.
+                  </span>
+                </div>
+
+                {/* Bottom Back Button */}
+                <div className="pt-1">
                   <button
                     type="button"
                     onClick={() => setCurrentStep(1)}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border border-slate-300 text-slate-700 text-xs sm:text-sm font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-slate-300 hover:border-[#018AAE] text-slate-700 hover:text-[#018AAE] text-xs font-bold transition-colors bg-white cursor-pointer"
                   >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Back to Edit</span>
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={isVerifyingOtp}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-                  >
-                    {isVerifyingOtp ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Verifying...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Verify &amp; Confirm Appointment</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back</span>
                   </button>
                 </div>
-
               </form>
             )}
 
-            {/* ---------------- STEP 3: APPOINTMENT CONFIRMATION ---------------- */}
+            {/* ---------------- STEP 3: APPOINTMENT CONFIRMATION (EXACT MATCH TO REFERENCE) ---------------- */}
             {currentStep === 3 && confirmedAppointment && (
-              <div className="space-y-6">
-                
-                {/* Success Banner */}
-                <div className="text-center space-y-2 py-2">
-                  <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-sm ring-8 ring-emerald-50/60">
-                    <CheckCircle2 className="w-9 h-9" />
+              <div className="space-y-4 py-1">
+                {/* Green Checkmark Circle with Confetti Accents */}
+                <div className="text-center space-y-1.5">
+                  <div className="relative inline-flex items-center justify-center">
+                    {/* Subtle confetti dashes */}
+                    <span className="absolute -left-10 -top-2 w-2.5 h-1 rounded-full bg-rose-500 -rotate-12" />
+                    <span className="absolute -left-6 -top-5 w-2 h-1 rounded-full bg-amber-400 rotate-45" />
+                    <span className="absolute -left-12 top-5 w-2 h-1 rounded-full bg-emerald-500 rotate-12" />
+                    <span className="absolute -left-7 top-9 w-2.5 h-1 rounded-full bg-[#0DAFD5] -rotate-45" />
+                    <span className="absolute -right-10 -top-2 w-2.5 h-1 rounded-full bg-amber-400 rotate-12" />
+                    <span className="absolute -right-6 -top-5 w-2 h-1 rounded-full bg-[#018AAE] -rotate-45" />
+                    <span className="absolute -right-12 top-5 w-2 h-1 rounded-full bg-rose-500 -rotate-12" />
+                    <span className="absolute -right-7 top-9 w-2.5 h-1 rounded-full bg-emerald-500 rotate-45" />
+
+                    <div className="w-14 h-14 rounded-full bg-[#0EA86B] text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
+                      <Check className="w-8 h-8 stroke-[3.2]" />
+                    </div>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    Donation Appointment Confirmed!
+
+                  <h2 className="text-xl sm:text-2xl font-black text-[#0B2545] tracking-tight">
+                    Registration &amp; Appointment Successful!
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-                    Thank you for stepping forward to save lives. Your registration has been confirmed at Brahm Shakti Hospital.
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Thank you for your kind gesture. Your appointment has been confirmed.
                   </p>
                 </div>
 
-                {/* Appointment Slip Card */}
-                <div className="bg-[#F0FBFC] rounded-2xl border border-teal-100 p-5 sm:p-6 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-teal-100/80 gap-2">
-                    <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Donor Appointment Slip
-                      </span>
-                      <div className="text-base font-black text-slate-900">
-                        {confirmedAppointment.donorName}
+                {/* 2-Column Details Box */}
+                <div className="rounded-2xl border border-slate-200/90 overflow-hidden bg-white shadow-2xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2">
+                    {/* Left: Donor Details */}
+                    <div className="flex flex-col">
+                      <div className="bg-[#EAF6FA] px-4 pt-2.5 pb-0 border-b border-slate-200/80 flex items-center">
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-xl bg-[#018AAE] text-white text-xs font-bold">
+                          <User className="w-3.5 h-3.5" />
+                          <span>Donor Details</span>
+                        </span>
+                      </div>
+                      <div className="p-4 sm:p-5 space-y-2.5 text-xs sm:text-[13px]">
+                        <div className="flex items-start gap-2">
+                          <span className="w-36 shrink-0 text-slate-500 font-medium">Donor Reference ID</span>
+                          <span className="text-slate-400 font-bold">:</span>
+                          <span className="font-black text-[#0B2545] break-all">{confirmedAppointment.donationId}</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="w-36 shrink-0 text-slate-500 font-medium">Donor Name</span>
+                          <span className="text-slate-400 font-bold">:</span>
+                          <span className="font-semibold text-slate-800">{confirmedAppointment.donorName}</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="w-36 shrink-0 text-slate-500 font-medium">Mobile Number</span>
+                          <span className="text-slate-400 font-bold">:</span>
+                          <span className="font-semibold text-slate-800">+91 {confirmedAppointment.donorPhone}</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="w-36 shrink-0 text-slate-500 font-medium">Email Address</span>
+                          <span className="text-slate-400 font-bold">:</span>
+                          <span className="font-semibold text-slate-800 break-all">{confirmedAppointment.email?.trim() || formData.email?.trim() || 'Not provided'}</span>
+                        </div>
                       </div>
                     </div>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#018AAE] text-white text-xs font-mono font-bold self-start sm:self-auto">
-                      <span>Ref:</span>
-                      <span>{confirmedAppointment.donationId}</span>
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div>
-                      <span className="text-slate-400 font-medium">Registered Blood Group:</span>
-                      <div className="font-black text-rose-600 text-sm mt-0.5">
-                        {confirmedAppointment.bloodGroup}
+                    {/* Right: Appointment Details */}
+                    <div className="flex flex-col border-t md:border-t-0 md:border-l border-slate-200/90">
+                      <div className="bg-[#EAF6FA] px-4 py-2.5 border-b border-slate-200/80 flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-[#018AAE]" />
+                        <span className="text-xs font-black text-[#0B2545]">Appointment Details</span>
                       </div>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 font-medium">Contact Phone:</span>
-                      <div className="font-bold text-slate-800 mt-0.5">
-                        +91 {confirmedAppointment.donorPhone}
+                      <div className="p-4 sm:p-5 space-y-2.5 text-xs sm:text-[13px]">
+                        <div className="flex items-start gap-2">
+                          <span className="w-32 shrink-0 text-slate-500 font-medium">Donation Date</span>
+                          <span className="text-slate-400 font-bold">:</span>
+                          <span className="font-bold text-[#0B2545]">{confirmedAppointment.date}</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="w-32 shrink-0 text-slate-500 font-medium">Time Slot</span>
+                          <span className="text-slate-400 font-bold">:</span>
+                          <span className="font-semibold text-slate-800">{confirmedAppointment.timeSlot}</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="w-32 shrink-0 text-slate-500 font-medium">Donation Centre</span>
+                          <span className="text-slate-400 font-bold">:</span>
+                          <span className="font-semibold text-slate-800 leading-snug">{confirmedAppointment.donationCentre}</span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="w-32 shrink-0 text-slate-500 font-medium">Blood Group</span>
+                          <span className="text-slate-400 font-bold">:</span>
+                          <span className="font-black text-[#0B2545]">{confirmedAppointment.bloodGroup}</span>
+                        </div>
                       </div>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 font-medium">Scheduled Date:</span>
-                      <div className="font-bold text-slate-800 mt-0.5">
-                        {confirmedAppointment.date}
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 font-medium">Preferred Time Slot:</span>
-                      <div className="font-bold text-[#018AAE] mt-0.5">
-                        {confirmedAppointment.timeSlot}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-teal-100/80 text-xs">
-                    <span className="text-slate-400 font-medium">Reporting Venue:</span>
-                    <div className="font-bold text-slate-900 mt-0.5">
-                      {confirmedAppointment.donationCentre}
                     </div>
                   </div>
                 </div>
 
-                {/* Notice Box */}
-                <div className="bg-amber-50 rounded-2xl border border-amber-200/80 p-4 flex items-start gap-3 text-xs text-amber-800">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <div className="leading-relaxed">
-                    <strong>Pre-Donation Guidelines:</strong> Have a light nutritious meal and plenty of water 2 hours before your appointment. Avoid smoking/alcohol prior to donation and bring any valid government photo ID card.
-                  </div>
+                {/* Info Strip */}
+                <div className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#EEF8FC] border border-[#CBEFF8] text-xs text-slate-600 font-medium text-center">
+                  <Info className="w-4 h-4 text-[#018AAE] shrink-0" />
+                  <span>
+                    You can track your donation status anytime using the &ldquo;Track Donation Status&rdquo; button below.
+                  </span>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={handlePrintSlip}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-bold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+                {/* Bottom Actions: Back on Left + Track Donation Status Centered */}
+                <div className="relative flex flex-col-reverse sm:flex-row items-center justify-center gap-3 pt-1">
+                  <Link
+                    to="/blood-bank"
+                    className="sm:absolute sm:left-0 inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-slate-300 hover:border-[#018AAE] text-slate-700 hover:text-[#018AAE] text-xs font-bold transition-colors bg-white"
                   >
-                    <Printer className="w-4 h-4" />
-                    <span>Print Donation Slip</span>
-                  </button>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back</span>
+                  </Link>
 
-                  <a
-                    href="tel:7982897603"
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer"
+                  <Link
+                    to="/blood-bank/track"
+                    className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#018AAE]/20 transition-all active:scale-95"
                   >
-                    <Phone className="w-4 h-4" />
-                    <span>Call Blood Bank Desk</span>
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCurrentStep(1);
-                      setConfirmedAppointment(null);
-                      setOtpCode(['', '', '', '', '', '']);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-teal-200 bg-teal-50 text-[#018AAE] text-xs sm:text-sm font-bold hover:bg-teal-100 transition-colors cursor-pointer"
-                  >
-                    <span>Register Another Donor</span>
-                  </button>
+                    <span>Track Donation Status</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
                 </div>
-
               </div>
             )}
 
           </div>
 
-          {/* ================= RIGHT COLUMN: "BEFORE YOU VISIT" CARD (COL-SPAN-4 MATCHING IMAGE) ================= */}
+          {/* ================= RIGHT COLUMN: "BEFORE YOU VISIT" CARD (HIDDEN IN STEP 3) ================= */}
+          {currentStep !== 3 && (
           <div className="lg:col-span-4 bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between">
             
             {/* Header Banner (Matching Reference Blue Title Banner) */}
-            <div className="bg-[#018AAE] px-5 py-3.5 text-white flex items-center gap-2">
+            <div className="bg-[#018AAE] px-5 py-3 text-white flex items-center gap-2">
               <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
                 <Info className="w-4 h-4 text-white" />
               </div>
@@ -816,47 +1000,42 @@ export const BloodDonatePage = () => {
             </div>
 
             {/* Body Content */}
-            <div className="p-6 sm:p-7 space-y-6 text-center">
+            <div className="p-5 space-y-4 text-center">
               
-              {/* Circular Emblem matching the image */}
+              {/* Clean Medical Emblem */}
               <div className="flex justify-center">
-                <img
-                  src="/assets/images/donate_blood_emblem.png"
-                  alt="Blood Donation Emblem"
-                  className="w-24 h-24 object-contain rounded-full shadow-xs"
-                  onError={(e) => {
-                    // Fallback to stylized SVG emblem if image fails
-                    e.target.style.display = 'none';
-                    const fallback = document.getElementById('emblem-fallback');
-                    if (fallback) fallback.style.display = 'flex';
-                  }}
-                />
-                <div id="emblem-fallback" className="hidden w-24 h-24 rounded-full bg-[#EBF8FA] border-2 border-teal-100 items-center justify-center p-2 shadow-inner">
-                  <div className="w-full h-full rounded-full bg-white flex items-center justify-center relative shadow-xs">
-                    <Droplet className="w-10 h-10 text-rose-500 fill-rose-500" />
-                    <span className="absolute inset-0 flex items-center justify-center text-white font-black text-sm select-none">
-                      +
-                    </span>
-                  </div>
+                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#E6F7FA] to-[#D2F2F8] border-2 border-[#B6EEF6] flex items-center justify-center shadow-xs relative">
+                  {currentStep === 2 ? (
+                    <CalendarDays className="w-9 h-9 text-[#018AAE]" />
+                  ) : (
+                    <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-2xs relative">
+                      <Droplet className="w-8 h-8 text-rose-500 fill-rose-500" />
+                      <span className="absolute inset-0 flex items-center justify-center text-white font-black text-xs select-none pt-1">
+                        +
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Important Information */}
-              <div className="space-y-2">
-                <h4 className="text-base sm:text-lg font-serif font-black text-[#0B2545]">
+              <div className="space-y-1.5">
+                <h4 className="text-base font-serif font-black text-[#0B2545]">
                   Important Information
                 </h4>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed text-justify sm:text-center">
-                  Online registration is not medical clearance. The final eligibility for blood donation will be decided by our blood-bank medical staff after in-person screening.
+                <p className="text-xs text-slate-600 leading-relaxed text-center">
+                  {currentStep === 2
+                    ? 'OTP verification is required to proceed with your blood donation appointment. Please ensure your mobile number is active and accessible.'
+                    : 'Online registration is not medical clearance. The final eligibility for blood donation will be decided by our blood-bank medical staff after in-person screening.'}
                 </p>
               </div>
 
               {/* Donation Benefits */}
-              <div className="pt-4 border-t border-slate-100 text-left space-y-2.5">
+              <div className="pt-3 border-t border-slate-100 text-left space-y-2">
                 <h5 className="text-xs font-black uppercase tracking-wider text-slate-800">
                   Donation Benefits
                 </h5>
-                <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
+                <ul className="space-y-1.5 text-xs text-slate-700">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                     <span>Help save lives</span>
@@ -873,13 +1052,13 @@ export const BloodDonatePage = () => {
               </div>
 
               {/* Quick Contact Desk */}
-              <div className="pt-4 border-t border-slate-100 text-center">
-                <span className="text-[11px] text-slate-400 font-semibold block">Need Guidance or Queries?</span>
+              <div className="p-3 rounded-2xl bg-[#F0FBFC] border border-[#B6EEF6] text-center">
+                <span className="text-[11px] text-slate-600 font-semibold block">Need Guidance or Queries?</span>
                 <a
                   href="tel:7982897603"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#018AAE] hover:underline mt-1"
+                  className="inline-flex items-center gap-1.5 text-xs font-black text-[#0B2545] hover:text-[#018AAE] hover:underline mt-0.5"
                 >
-                  <Phone className="w-3.5 h-3.5" />
+                  <Phone className="w-3.5 h-3.5 text-[#018AAE]" />
                   <span>Call 7982897603 / 8423934205</span>
                 </a>
               </div>
@@ -887,6 +1066,7 @@ export const BloodDonatePage = () => {
             </div>
 
           </div>
+          )}
 
         </div>
       </section>

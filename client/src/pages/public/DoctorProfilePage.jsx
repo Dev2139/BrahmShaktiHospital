@@ -151,61 +151,19 @@ export const DoctorProfilePage = () => {
   };
 
   return (
-    <div
-      className="min-h-screen bg-[#F0FBFC] text-slate-800 font-sans selection:bg-[#018AAE] selection:text-white pb-16 bg-cover bg-top bg-fixed bg-no-repeat"
-      style={{
-        backgroundImage: "url('/assets/images/doctor_profile_bg.png')"
-      }}
-    >
-      {/* -------------------- 1. BREADCRUMB & UTILITY HEADER -------------------- */}
-      <section className="bg-white/90 backdrop-blur-md border-b border-slate-200/80 py-2.5 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-[1400px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-          {/* Breadcrumb Links */}
-          <div className="flex items-center gap-1.5 flex-wrap text-slate-500 font-medium">
-            <Link to="/" className="hover:text-[#018AAE] transition-colors">
-              Home
-            </Link>
-            <span className="text-slate-400">&gt;</span>
-            <Link to="/doctors" className="hover:text-[#018AAE] transition-colors">
-              Find a Doctor
-            </Link>
-            <span className="text-slate-400 hidden sm:inline">&gt;</span>
-            <span className="text-slate-600 hidden sm:inline">{doctor.departmentName}</span>
-            <span className="text-slate-400">&gt;</span>
-            <span className="text-[#018AAE] font-bold">{doctor.name}</span>
-          </div>
-
-          {/* Merged Right Utility Pill: Lab Result & Emergency (Inline, No Overlap) */}
-          <div className="inline-flex items-center bg-white border border-slate-200/90 shadow-2xs rounded-xl divide-x divide-slate-100 overflow-hidden shrink-0 self-start sm:self-auto">
-            {/* 1. Lab Result (Redirects to Oncquest Online Lab Portal) */}
-            <a
-              href="https://itd.oncquest.net/oncquest/design/onlinelab"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-[#018AAE] hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <FlaskConical className="w-3.5 h-3.5 text-[#018AAE] transition-transform group-hover:scale-110" />
-              <span>Lab Result</span>
-            </a>
-
-            {/* 2. Emergency Trigger */}
-            <a
-              href="tel:7840089703"
-              className="group flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50/60 transition-colors cursor-pointer"
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-600"></span>
-              </span>
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 transition-transform group-hover:scale-110" />
-              <span>Emergency</span>
-            </a>
-          </div>
-        </div>
-      </section>
-
+    <div className="relative min-h-screen bg-[#F0FBFC] text-slate-800 font-sans selection:bg-[#018AAE] selection:text-white pb-16 overflow-x-hidden">
+      {/* Fixed background stretched slightly to crop out image edge border */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none bg-no-repeat bg-center"
+        style={{
+          backgroundImage: "url('/assets/images/doctor_profile_bg.png')",
+          backgroundSize: '104% 104%'
+        }}
+      />
+      <div className="relative z-10">
       {/* -------------------- 2. MAIN CONTAINER -------------------- */}
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-5">
         {/* ================= HERO DOCTOR CARD ================= */}
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-7 relative overflow-hidden">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
@@ -640,7 +598,7 @@ export const DoctorProfilePage = () => {
                   </div>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1.5">
                   {reviews.map((rev, i) => (
                     <div
                       key={i}
@@ -759,6 +717,7 @@ export const DoctorProfilePage = () => {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

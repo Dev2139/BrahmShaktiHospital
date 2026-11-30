@@ -79,29 +79,6 @@ export const BloodBankPage = () => {
 
   return (
     <div className="bg-[#F4FBFD] text-slate-800 font-sans selection:bg-[#018AAE] selection:text-white w-full max-w-full overflow-x-hidden min-w-0 pb-16">
-      
-      {/* ----------------- 1. SUB-HEADER / BREADCRUMB STRIP ----------------- */}
-      <div className="bg-white border-b border-slate-200/90 py-2.5 px-4 sm:px-6 lg:px-8 w-full max-w-full">
-        <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1.5 text-slate-500 font-medium min-w-0">
-            <Link to="/" className="hover:text-[#018AAE] flex items-center gap-1 shrink-0">
-              <HomeIcon className="w-3.5 h-3.5 text-[#018AAE]" />
-              <span>Home</span>
-            </Link>
-            <ChevronRight className="w-3 h-3 text-slate-300 shrink-0" />
-            <span className="text-slate-800 font-bold truncate">Blood Bank</span>
-          </div>
-          
-          <div className="flex items-center gap-2 text-slate-600 text-xs shrink-0">
-            <PhoneCall className="w-3.5 h-3.5 text-[#018AAE]" />
-            <span className="hidden xs:inline">24x7 Emergency Desk:</span>
-            <a href="tel:7982897603" className="font-black text-[#018AAE] hover:underline">
-              7982897603
-            </a>
-          </div>
-        </div>
-      </div>
-
       {/* ----------------- 2. HERO BANNER SECTION (MATCHING REFERENCE IMAGE) ----------------- */}
       <section className="relative bg-gradient-to-r from-[#F0FBFC] via-[#E8F8FA] to-[#E0F5F8] overflow-hidden pt-8 sm:pt-12 pb-14 sm:pb-20 px-4 sm:px-6 lg:px-8 border-b border-teal-100/60">
         {/* Ambient Faint Laboratory Lighting */}
@@ -130,8 +107,8 @@ export const BloodBankPage = () => {
             </p>
           </div>
 
-          {/* Right Image Column: Medical gloved hands holding "DONATE BLOOD" bag */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end">
+          {/* Right Image Column: Medical gloved hands holding "DONATE BLOOD" bag (desktop only) */}
+          <div className="hidden lg:flex lg:col-span-5 justify-end">
             <div className="relative w-full max-w-[420px] aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border-4 border-white bg-slate-100 group">
               <img
                 src="/assets/images/blood_bank_hero.jpg"
