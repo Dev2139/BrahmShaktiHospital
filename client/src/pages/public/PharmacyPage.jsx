@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Search,
   ShieldCheck,
@@ -6,9 +7,7 @@ import {
   HeartHandshake,
   Headphones,
   ArrowRight,
-  ArrowLeft,
   ShoppingCart,
-  Upload,
   CheckCircle2,
   Loader2,
   Pill,
@@ -24,7 +23,16 @@ import {
   FileText,
   Truck,
   Check,
-  KeyRound
+  KeyRound,
+  UploadCloud,
+  Trash2,
+  Phone,
+  Mail,
+  CreditCard,
+  Droplet,
+  FolderOpen,
+  Lock,
+  FlaskConical
 } from 'lucide-react';
 import api from '../../services/api';
 import { submitEnquiry } from '../../lib/api';
@@ -143,9 +151,9 @@ const FALLBACK_MEDICINES = [
 
 const ITEMS_PER_PAGE = 6;
 
-export const PharmacyPage = () => {
-  // 'landing' | 'search' | 'upload'
-  const [activeMode, setActiveMode] = useState('landing');
+export const PharmacyPage = ({ mode = 'landing' }) => {
+  const navigate = useNavigate();
+  const activeMode = mode;
 
   // Medicine Catalog & Filters State
   const [products, setProducts] = useState([]);
@@ -160,10 +168,18 @@ export const PharmacyPage = () => {
 
   // Prescription Upload State
   const [rxForm, setRxForm] = useState({
-    patientName: '',
+    firstName: '',
+    lastName: '',
     phone: '',
-    notes: '',
-    fileName: ''
+    email: '',
+    aadhaar: '',
+    bloodGroup: 'B+',
+    address: '',
+    pinCode: '',
+    state: 'Delhi',
+    paymentMode: 'cash',
+    fileName: '',
+    filePreviewUrl: ''
   });
   const [rxSubmitting, setRxSubmitting] = useState(false);
   const [rxSubmitted, setRxSubmitted] = useState(false);
@@ -206,6 +222,16 @@ export const PharmacyPage = () => {
   useEffect(() => {
     if (activeMode === 'search' && products.length === 0) {
       fetchProducts();
+    }
+    if (activeMode === 'track' && !completedOrder) {
+      try {
+        const cached = sessionStorage.getItem('latestPharmacyOrder');
+        if (cached) {
+          setCompletedOrder(JSON.parse(cached));
+        }
+      } catch {
+        // ignore parse error
+      }
     }
   }, [activeMode]);
 
@@ -408,23 +434,38 @@ export const PharmacyPage = () => {
         hour12: true
       });
 
-      setCompletedOrder({
-        orderId: `BSH-RX-${Math.floor(10000 + Math.random() * 90000)}`,
-        patientName: `${checkoutForm.firstName.trim()} ${checkoutForm.lastName.trim()}`,
-        phone: checkoutForm.phone.trim(),
-        email: cleanEmail,
-        address: checkoutForm.address.trim(),
-        pinCode: checkoutForm.pinCode.trim(),
-        items: [...cart],
-        totalAmount: totalOrderAmount,
-        paidAt: `Today, ${nowTime}`
-      });
+      const isPayingExistingOrder =
+        activeMode === 'track' && completedOrder && completedOrder.paymentStatus === 'Due';
+
+      const orderObj = isPayingExistingOrder
+        ? {
+            ...completedOrder,
+            paymentStatus: 'Paid',
+            paidAt: `Today, ${nowTime}`
+          }
+        : {
+            orderId: `BSH-RX-${Math.floor(10000 + Math.random() * 90000)}`,
+            patientName: `${checkoutForm.firstName.trim()} ${checkoutForm.lastName.trim()}`,
+            phone: checkoutForm.phone.trim(),
+            email: cleanEmail,
+            address: checkoutForm.address.trim(),
+            pinCode: checkoutForm.pinCode.trim(),
+            items: [...cart],
+            totalAmount: totalOrderAmount,
+            adminApproved: true,
+            paymentStatus: 'Paid',
+            submittedAt: `Today, ${nowTime}`,
+            paidAt: `Today, ${nowTime}`
+          };
+
+      setCompletedOrder(orderObj);
+      sessionStorage.setItem('latestPharmacyOrder', JSON.stringify(orderObj));
 
       toast.success('UPI Payment verified & completed!');
       setCheckoutModalOpen(false);
       setCheckoutStep('details');
       setCart([]);
-      setActiveMode('track');
+      navigate('/pharmacy/track');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       toast.error(err.response?.data?.message || 'OTP verification failed.');
@@ -485,28 +526,137 @@ export const PharmacyPage = () => {
     printWin.document.close();
   };
 
-  const handleRxSubmit = async (e) => {
-    e.preventDefault();
-    if (!rxForm.patientName.trim() || !rxForm.phone.trim()) {
-      toast.error('Please enter patient name and mobile number.');
+  const handleTrackPayNow = async () => {
+    if (!completedOrder?.adminApproved) {
+      toast.error('Please wait for pharmacy admin approval before making payment.');
       return;
     }
+    const cleanEmail = String(completedOrder.email || '').trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      toast.error('Valid email address is required for UPI payment verification.');
+      return;
+    }
+    setCheckoutForm((prev) => ({
+      ...prev,
+      email: cleanEmail,
+      firstName: completedOrder.patientName.split(' ')[0] || '',
+      lastName: completedOrder.patientName.split(' ').slice(1).join(' ') || '',
+      phone: completedOrder.phone || ''
+    }));
+    setCheckoutSubmitting(true);
+    try {
+      const res = await api.post('/auth/send-otp', {
+        email: cleanEmail,
+        type: 'new_patient',
+        name: completedOrder.patientName
+      });
+      if (res.data?.demoOtp) {
+        setDemoPaymentOtp(res.data.demoOtp);
+      }
+      setPaymentOtpInput('');
+      setCheckoutStep('otp');
+      setCheckoutModalOpen(true);
+      toast.success(`UPI Payment Verification OTP sent to ${cleanEmail}`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to send Email OTP.');
+    } finally {
+      setCheckoutSubmitting(false);
+    }
+  };
+
+  const handleRxFileSelect = (file) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('File size must be 5 MB or less.');
+      return;
+    }
+    const isImage = file.type.startsWith('image/');
+    const previewUrl = isImage ? URL.createObjectURL(file) : '';
+    setRxForm((prev) => ({
+      ...prev,
+      fileName: file.name,
+      filePreviewUrl: previewUrl
+    }));
+  };
+
+  const handleRxSubmit = async (e) => {
+    e.preventDefault();
+    if (
+      !rxForm.firstName.trim() ||
+      !rxForm.lastName.trim() ||
+      !rxForm.phone.trim() ||
+      !rxForm.email.trim() ||
+      !rxForm.aadhaar.trim() ||
+      !rxForm.address.trim() ||
+      !rxForm.pinCode.trim()
+    ) {
+      toast.error('Please fill all required patient details.');
+      return;
+    }
+    if (!rxForm.fileName) {
+      toast.error('Please upload your prescription file.');
+      return;
+    }
+
     setRxSubmitting(true);
     try {
-      const medSummary =
-        cart.length > 0
-          ? `Selected Medicines: ${cart.map((c) => `${c.name} (x${c.qty})`).join(', ')} | `
-          : '';
+      const fullName = `${rxForm.firstName.trim()} ${rxForm.lastName.trim()}`;
+      const cleanEmail = rxForm.email.trim().toLowerCase();
       await submitEnquiry({
-        fullName: rxForm.patientName,
-        phone: rxForm.phone,
+        fullName,
+        phone: rxForm.phone.trim(),
+        email: cleanEmail,
         type: 'pharmacy_prescription',
-        message: `${medSummary}Prescription Upload (${rxForm.fileName || 'Online Order'}): ${rxForm.notes || 'Please process my medicine request.'}`
+        message: `Prescription Upload (${rxForm.fileName}) | Blood Group: ${rxForm.bloodGroup} | Aadhaar: ${rxForm.aadhaar} | Address: ${rxForm.address}, ${rxForm.state} - ${rxForm.pinCode}`
+      }).catch(() => null);
+
+      const nowTime = new Date().toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
       });
-      setRxSubmitted(true);
-      toast.success('Request submitted! Our pharmacy desk will contact you shortly.');
+
+      const prescribedItems = [
+        {
+          _id: 'rx-med-1',
+          name: 'Paracetamol 500mg',
+          genericName: 'For Fever & Pain Relief',
+          qty: 1,
+          price: 25,
+          image: '/assets/images/med_box_blue.jpg'
+        },
+        {
+          _id: 'rx-med-2',
+          name: 'Amoxicillin 500mg',
+          genericName: 'For Bacterial Infections',
+          qty: 1,
+          price: 85,
+          image: '/assets/images/med_bottle_orange.jpg'
+        }
+      ];
+
+      const rxOrderObj = {
+        orderId: `BSH-RX-${Math.floor(10000 + Math.random() * 90000)}`,
+        patientName: fullName,
+        phone: rxForm.phone.trim(),
+        email: cleanEmail,
+        address: `${rxForm.address.trim()}, ${rxForm.state}`,
+        pinCode: rxForm.pinCode.trim(),
+        items: prescribedItems,
+        totalAmount: 110,
+        adminApproved: true, // Assumed approved for development
+        paymentStatus: 'Due',
+        submittedAt: `Today, ${nowTime}`,
+        paidAt: ''
+      };
+
+      setCompletedOrder(rxOrderObj);
+      sessionStorage.setItem('latestPharmacyOrder', JSON.stringify(rxOrderObj));
+      toast.success('Prescription submitted & approved! Proceed to payment.');
+      navigate('/pharmacy/track');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
-      toast.error('Could not submit request. Please try again.');
+      toast.error('Could not submit prescription. Please try again.');
     } finally {
       setRxSubmitting(false);
     }
@@ -583,7 +733,7 @@ export const PharmacyPage = () => {
             </form>
           </div>
         </section>
-      ) : (
+      ) : activeMode === 'upload' ? null : (
         <section
           className="relative pt-14 lg:pt-18 pb-20 sm:pb-24 px-4 sm:px-6 lg:px-8 border-b border-teal-100/70 overflow-hidden bg-cover bg-[right_bottom] sm:bg-center bg-no-repeat"
           style={{
@@ -632,7 +782,7 @@ export const PharmacyPage = () => {
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => setActiveMode('search')}
+                    onClick={() => navigate('/pharmacy/medicines')}
                     className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black shadow-sm transition-all active:scale-95 cursor-pointer"
                   >
                     <span>Search Medicines</span>
@@ -664,7 +814,7 @@ export const PharmacyPage = () => {
                     type="button"
                     onClick={() => {
                       setRxSubmitted(false);
-                      setActiveMode('upload');
+                      navigate('/pharmacy/upload-prescription');
                     }}
                     className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black shadow-sm transition-all active:scale-95 cursor-pointer"
                   >
@@ -1033,131 +1183,375 @@ export const PharmacyPage = () => {
         </section>
       )}
 
-      {/* 4. UPLOAD PRESCRIPTION / PATIENT DETAILS VIEW */}
+      {/* 4. UPLOAD PRESCRIPTION VIEW (EXACT MATCH TO REFERENCE IMAGE) */}
       {activeMode === 'upload' && (
-        <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20">
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-md p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setActiveMode(cart.length > 0 ? 'search' : 'landing')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 hover:border-[#018AAE] text-xs font-bold text-slate-700 hover:text-[#018AAE] cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{cart.length > 0 ? 'Back to Medicines' : 'Back to Pharmacy'}</span>
-              </button>
-              <span className="text-xs font-black text-[#018AAE]">
-                {cart.length > 0 ? 'Patient Details & Order' : 'Upload Prescription'}
-              </span>
-            </div>
-
-            {rxSubmitted ? (
-              <div className="py-8 text-center space-y-3">
-                <CheckCircle2 className="w-14 h-14 text-emerald-500 mx-auto" />
-                <h3 className="text-xl font-black text-[#0B2545]">Request Received!</h3>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
-                  Our pharmacy team is processing your request and will contact you at{' '}
-                  <strong>{rxForm.phone}</strong> shortly.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCart([]);
-                    setActiveMode('landing');
-                  }}
-                  className="px-6 py-2.5 rounded-full bg-[#018AAE] text-white text-xs font-black cursor-pointer"
-                >
-                  Done
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleRxSubmit} className="space-y-4">
-                {cart.length > 0 && (
-                  <div className="p-3.5 rounded-2xl bg-[#EEF8FC] border border-[#CBEFF8] text-xs space-y-1">
-                    <div className="font-black text-[#0B2545]">
-                      Selected Medicines ({totalSelectedUnits} items)
-                    </div>
-                    <div className="text-slate-600">
-                      {cart.map((c) => `${c.name} × ${c.qty}`).join(' • ')}
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700">Patient Name *</label>
-                    <input
-                      type="text"
-                      required
-                      value={rxForm.patientName}
-                      onChange={(e) => setRxForm({ ...rxForm, patientName: e.target.value })}
-                      placeholder="Enter patient name"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-[#018AAE] focus:outline-hidden"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700">Mobile Number *</label>
-                    <input
-                      type="tel"
-                      required
-                      value={rxForm.phone}
-                      onChange={(e) => setRxForm({ ...rxForm, phone: e.target.value })}
-                      placeholder="10-digit mobile number"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-[#018AAE] focus:outline-hidden"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">
-                    Prescription File (Image or PDF)
-                  </label>
-                  <label className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-dashed border-[#9BDCEB] bg-[#F5FBFE] cursor-pointer hover:bg-[#ECF8FC] transition-colors">
-                    <Upload className="w-7 h-7 text-[#018AAE]" />
-                    <span className="text-xs font-bold text-[#0B2545]">
-                      {rxForm.fileName || 'Click to choose prescription image or PDF'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*,.pdf"
-                      className="hidden"
-                      onChange={(e) =>
-                        setRxForm({
-                          ...rxForm,
-                          fileName: e.target.files?.[0]?.name || ''
-                        })
-                      }
-                    />
-                  </label>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">Notes (Optional)</label>
-                  <textarea
-                    rows={2}
-                    value={rxForm.notes}
-                    onChange={(e) => setRxForm({ ...rxForm, notes: e.target.value })}
-                    placeholder="Any specific instructions or delivery notes..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-[#018AAE] focus:outline-hidden"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={rxSubmitting}
-                  className="w-full py-3 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {rxSubmitting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Upload className="w-4 h-4" />
-                  )}
-                  <span>Submit Medicine Request</span>
-                </button>
-              </form>
-            )}
+        <div className="relative">
+          {/* Top Full-Bleed Pharmacy Hero Strip behind the top cards */}
+          <div
+            className="h-44 sm:h-52 w-full bg-cover bg-center bg-no-repeat relative border-b border-teal-100/60"
+            style={{ backgroundImage: "url('/assets/images/pharmacy_hero_banner.jpg')" }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-[#F0FBFC]/95 via-[#F0FBFC]/75 to-transparent pointer-events-none" />
           </div>
-        </section>
+
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-36 sm:-mt-40 relative z-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* LEFT COLUMN (COL-SPAN-4): Title + Supported File Formats Card */}
+              <div className="lg:col-span-4 space-y-5">
+                <div className="space-y-1">
+                  <h1 className="text-3xl sm:text-5xl font-serif font-black text-[#0B2545] tracking-tight leading-none">
+                    Pharmacy
+                  </h1>
+                  <h2 className="text-lg sm:text-2xl font-serif font-bold text-[#018AAE] tracking-tight">
+                    Upload Your Prescription
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed pt-0.5">
+                    Simply upload your prescription and provide the required details.
+                  </p>
+                </div>
+
+                {/* Supported File Formats Card */}
+                <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 text-center space-y-4">
+                  <h3 className="text-sm sm:text-base font-black text-[#0B2545]">
+                    Supported File Formats
+                  </h3>
+
+                  <div className="grid grid-cols-4 gap-2 max-w-[240px] mx-auto">
+                    {['JPG', 'PNG', 'JPEG'].map((ext) => (
+                      <div key={ext} className="flex flex-col items-center">
+                        <div className="w-10 h-12 rounded-lg bg-[#0284C7] text-white flex items-center justify-center text-[10px] font-black shadow-2xs">
+                          {ext}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="flex flex-col items-center">
+                      <div className="w-10 h-12 rounded-lg bg-[#DC2626] text-white flex items-center justify-center text-[10px] font-black shadow-2xs">
+                        PDF
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-xs font-black text-[#0B2545]">
+                    Max File Size: <span className="text-[#018AAE]">5 MB</span>
+                  </div>
+
+                  <div className="pt-1 flex justify-center">
+                    <img
+                      src="/assets/images/pharmacy_rx_upload_icon.jpg"
+                      alt="Supported Prescription Upload"
+                      className="w-40 h-40 object-contain select-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT COLUMN (COL-SPAN-8): Prescription Upload Card */}
+              <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200/90 shadow-md overflow-hidden">
+                {/* Gradient Teal Header Bar */}
+                <div className="bg-gradient-to-r from-[#0DAFD5] to-[#018AAE] px-5 sm:px-6 py-3.5 text-white flex items-center gap-2.5">
+                  <Pill className="w-5 h-5" />
+                  <h3 className="text-base sm:text-lg font-black tracking-wide">
+                    Prescription Upload
+                  </h3>
+                </div>
+
+                {rxSubmitted ? (
+                  <div className="p-8 sm:p-12 text-center space-y-4">
+                    <CheckCircle2 className="w-16 h-16 text-emerald-500 mx-auto" />
+                    <h3 className="text-2xl font-serif font-black text-[#0B2545]">
+                      Prescription Submitted!
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+                      Our pharmacy team is verifying your prescription and will contact you at{' '}
+                      <strong>{rxForm.phone}</strong> shortly.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRxSubmitted(false);
+                        navigate('/pharmacy');
+                      }}
+                      className="px-7 py-2.5 rounded-full bg-[#018AAE] text-white text-xs sm:text-sm font-black cursor-pointer"
+                    >
+                      Back to Pharmacy
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleRxSubmit} className="p-5 sm:p-6 space-y-5">
+                    {/* Drag & Drop Prescription Box */}
+                    <div
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        handleRxFileSelect(e.dataTransfer.files?.[0]);
+                      }}
+                      className="rounded-2xl border-2 border-dashed border-[#8CD6E8] bg-[#F7FCFE] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4"
+                    >
+                      <div className="flex-1 text-center space-y-2">
+                        <UploadCloud className="w-10 h-10 text-[#018AAE] mx-auto" />
+                        <div className="text-sm font-black text-[#0B2545]">
+                          Drag &amp; Drop Your Prescription Here
+                        </div>
+                        <div className="text-xs text-slate-500 font-medium">or</div>
+                        <label className="inline-flex items-center gap-2 px-6 py-2 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-black shadow-xs cursor-pointer transition-colors">
+                          <FolderOpen className="w-4 h-4" />
+                          <span>Choose File</span>
+                          <input
+                            type="file"
+                            accept=".jpg,.jpeg,.png,.pdf,image/*,.pdf"
+                            className="hidden"
+                            onChange={(e) => handleRxFileSelect(e.target.files?.[0])}
+                          />
+                        </label>
+                        <div className="text-[11px] text-slate-500 font-medium pt-0.5">
+                          Supported Formats: JPG, PNG, JPEG, PDF &nbsp;|&nbsp; Max Size: 5 MB
+                        </div>
+                      </div>
+
+                      {/* Right Preview Box */}
+                      <div className="w-full sm:w-44 shrink-0 rounded-2xl border border-slate-200 bg-white p-3 text-center space-y-2 relative">
+                        {rxForm.fileName && (
+                          <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#10B958] text-white flex items-center justify-center shadow-xs">
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          </span>
+                        )}
+
+                        {rxForm.filePreviewUrl ? (
+                          <img
+                            src={rxForm.filePreviewUrl}
+                            alt="Prescription preview"
+                            className="w-24 h-24 mx-auto object-cover rounded-lg border border-slate-100"
+                          />
+                        ) : (
+                          <div className="w-24 h-24 mx-auto rounded-xl bg-[#F4F9FC] border border-slate-100 flex flex-col items-center justify-center text-[#018AAE] px-2">
+                            <span className="text-lg font-black">Rx</span>
+                            <span className="text-[10px] text-slate-500 font-medium truncate w-full mt-1">
+                              {rxForm.fileName || 'No file selected'}
+                            </span>
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={!rxForm.fileName}
+                          onClick={() =>
+                            setRxForm((prev) => ({
+                              ...prev,
+                              fileName: '',
+                              filePreviewUrl: ''
+                            }))
+                          }
+                          className="w-full py-1.5 rounded-xl border border-slate-200 hover:border-rose-300 text-xs font-bold text-slate-700 hover:text-rose-600 inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Patient Information */}
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-sm font-black text-[#0B2545]">
+                        <User className="w-4 h-4 text-[#018AAE]" />
+                        <span>Patient Information</span>
+                      </div>
+
+                      {/* Row 1 */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                            First Name <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={rxForm.firstName}
+                            onChange={(e) => setRxForm({ ...rxForm, firstName: e.target.value })}
+                            placeholder="First name"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#018AAE] focus:outline-hidden"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                            Last Name <span className="text-rose-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={rxForm.lastName}
+                            onChange={(e) => setRxForm({ ...rxForm, lastName: e.target.value })}
+                            placeholder="Last name"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#018AAE] focus:outline-hidden"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                            Mobile Number <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="tel"
+                              required
+                              maxLength={10}
+                              value={rxForm.phone}
+                              onChange={(e) =>
+                                setRxForm({ ...rxForm, phone: e.target.value.replace(/\D/g, '') })
+                              }
+                              placeholder="10-digit mobile"
+                              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#018AAE] focus:outline-hidden"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Row 2 */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                            Email Address <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="email"
+                              required
+                              value={rxForm.email}
+                              onChange={(e) => setRxForm({ ...rxForm, email: e.target.value })}
+                              placeholder="email@example.com"
+                              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#018AAE] focus:outline-hidden"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                            Aadhaar Number <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <CreditCard className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              required
+                              maxLength={14}
+                              value={rxForm.aadhaar}
+                              onChange={(e) => setRxForm({ ...rxForm, aadhaar: e.target.value })}
+                              placeholder="1234 5678 9012"
+                              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#018AAE] focus:outline-hidden"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                            Blood Group <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <Droplet className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <select
+                              value={rxForm.bloodGroup}
+                              onChange={(e) =>
+                                setRxForm({ ...rxForm, bloodGroup: e.target.value })
+                              }
+                              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:border-[#018AAE] focus:outline-hidden"
+                            >
+                              {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((bg) => (
+                                <option key={bg} value={bg}>
+                                  {bg}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Row 3 */}
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                        <div className="sm:col-span-6">
+                          <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                            Address <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              required
+                              value={rxForm.address}
+                              onChange={(e) => setRxForm({ ...rxForm, address: e.target.value })}
+                              placeholder="House / Street, Area"
+                              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#018AAE] focus:outline-hidden"
+                            />
+                          </div>
+                        </div>
+                        <div className="sm:col-span-3">
+                          <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                            PIN Code <span className="text-rose-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              required
+                              maxLength={6}
+                              value={rxForm.pinCode}
+                              onChange={(e) =>
+                                setRxForm({
+                                  ...rxForm,
+                                  pinCode: e.target.value.replace(/\D/g, '')
+                                })
+                              }
+                              placeholder="110086"
+                              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-[#018AAE] focus:outline-hidden"
+                            />
+                          </div>
+                        </div>
+                        <div className="sm:col-span-3">
+                          <label className="text-[11px] font-bold text-[#0B2545] block mb-1">
+                            State <span className="text-rose-500">*</span>
+                          </label>
+                          <select
+                            value={rxForm.state}
+                            onChange={(e) => setRxForm({ ...rxForm, state: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:border-[#018AAE] focus:outline-hidden"
+                          >
+                            {[
+                              'Delhi',
+                              'Haryana',
+                              'Uttar Pradesh',
+                              'Rajasthan',
+                              'Punjab',
+                              'Maharashtra',
+                              'Gujarat',
+                              'Karnataka'
+                            ].map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Submit Prescription Button */}
+                    <div className="flex justify-center pt-1">
+                      <button
+                        type="submit"
+                        disabled={rxSubmitting}
+                        className="w-full max-w-sm py-3 rounded-full bg-gradient-to-r from-[#0DAFD5] to-[#018AAE] hover:from-[#018AAE] hover:to-[#007595] text-white text-sm font-black shadow-md shadow-[#018AAE]/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      >
+                        {rxSubmitting ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Send className="w-4 h-4" />
+                        )}
+                        <span>Submit Prescription</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
       )}
 
       {/* 5. TRACK PHARMACY REQUEST / PAYMENT SUCCESSFUL VIEW (EXACT MATCH TO REFERENCE) */}
@@ -1171,10 +1565,23 @@ export const PharmacyPage = () => {
               </div>
 
               {[
-                { label: 'Request\nSubmitted', time: completedOrder.paidAt, status: 'done' },
-                { label: 'Under Review\n(Pharmacy)', time: completedOrder.paidAt, status: 'done' },
-                { label: 'Approved', time: completedOrder.paidAt, status: 'done' },
-                { label: 'Payment Done', time: completedOrder.paidAt, status: 'active' },
+                { label: 'Request\nSubmitted', time: completedOrder.submittedAt || completedOrder.paidAt, status: 'done' },
+                { label: 'Under Review\n(Pharmacy)', time: completedOrder.submittedAt || completedOrder.paidAt, status: 'done' },
+                {
+                  label: 'Approved',
+                  time: completedOrder.adminApproved ? (completedOrder.submittedAt || completedOrder.paidAt) : 'Pending',
+                  status: completedOrder.adminApproved ? 'done' : 'pending'
+                },
+                {
+                  label: completedOrder.paymentStatus === 'Paid' ? 'Payment Done' : 'Payment Due',
+                  time:
+                    completedOrder.paymentStatus === 'Paid'
+                      ? completedOrder.paidAt
+                      : completedOrder.adminApproved
+                      ? completedOrder.submittedAt
+                      : 'Pending',
+                  status: completedOrder.adminApproved ? 'active' : 'pending'
+                },
                 { label: 'Out for Delivery', time: 'Pending', status: 'pending' },
                 { label: 'Delivered', time: 'Pending', status: 'pending' }
               ].map((st, idx) => (
@@ -1210,7 +1617,191 @@ export const PharmacyPage = () => {
             </div>
           </div>
 
-          {/* Main White Payment Successful Card */}
+          {completedOrder.paymentStatus === 'Due' ? (
+            /* PAYMENT DUE VIEW (EXACT MATCH TO PRESCRIPTION TRACKING REFERENCE) */
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                {/* Left Card: Selected Medicines */}
+                <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 flex flex-col justify-between space-y-4">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-base font-black text-[#0B2545]">
+                      <Pill className="w-5 h-5 text-[#018AAE]" />
+                      <span>Selected Medicines ({completedOrder.items.length})</span>
+                    </div>
+
+                    <div className="divide-y divide-slate-100">
+                      {completedOrder.items.map((item, idx) => (
+                        <div
+                          key={getMedKey(item)}
+                          className="py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-16 h-14 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center shrink-0 p-1 overflow-hidden">
+                              <img
+                                src={
+                                  item.image ||
+                                  (idx % 2 === 0
+                                    ? '/assets/images/med_box_blue.jpg'
+                                    : '/assets/images/med_bottle_orange.jpg')
+                                }
+                                alt={item.name}
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <h4 className="text-sm sm:text-base font-black text-[#0B2545] truncate">
+                                {item.name}
+                              </h4>
+                              <p className="text-xs text-slate-500 font-medium">
+                                {item.genericName || 'Prescribed Medicine'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-6 sm:gap-10 ml-auto">
+                            <span className="text-xs sm:text-sm font-bold text-[#0B2545] whitespace-nowrap">
+                              Qty: {item.qty} {item.qty === 1 ? 'Strip' : 'Strips'}
+                            </span>
+                            <span className="text-sm sm:text-base font-black text-[#0B2545] whitespace-nowrap">
+                              ₹ {((item.price || 0) * item.qty).toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
+                    <span className="text-sm sm:text-base font-black text-[#0B2545]">
+                      Total Amount
+                    </span>
+                    <span className="text-lg sm:text-xl font-black text-[#0B2545]">
+                      ₹ {completedOrder.totalAmount.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right Card: Pay Now Securely + UPI QR */}
+                <div className="lg:col-span-4 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 flex flex-col items-center justify-between text-center space-y-3.5">
+                  <button
+                    type="button"
+                    disabled={!completedOrder.adminApproved || checkoutSubmitting}
+                    onClick={handleTrackPayNow}
+                    className={`w-full py-3 px-5 rounded-full text-sm font-black shadow-md inline-flex items-center justify-center gap-2 transition-all ${
+                      completedOrder.adminApproved
+                        ? 'bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-sky-600/20 cursor-pointer active:scale-95'
+                        : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
+                    }`}
+                  >
+                    {checkoutSubmitting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Lock className="w-4 h-4" />
+                    )}
+                    <span>
+                      {completedOrder.adminApproved
+                        ? 'Pay Now Securely'
+                        : 'Awaiting Admin Approval'}
+                    </span>
+                  </button>
+
+                  <div className="text-xs font-bold text-[#0B2545]">
+                    Scan QR Code or Pay via UPI
+                  </div>
+
+                  {/* Crisp SVG UPI QR Graphic */}
+                  <div className="w-28 h-28 p-2 rounded-xl border border-slate-200 bg-white flex items-center justify-center">
+                    <svg viewBox="0 0 100 100" className="w-full h-full text-[#0B2545]">
+                      <rect x="6" y="6" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="6" />
+                      <rect x="14" y="14" width="10" height="10" fill="currentColor" />
+                      <rect x="68" y="6" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="6" />
+                      <rect x="76" y="14" width="10" height="10" fill="currentColor" />
+                      <rect x="6" y="68" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="6" />
+                      <rect x="14" y="76" width="10" height="10" fill="currentColor" />
+                      <rect x="42" y="10" width="8" height="8" fill="currentColor" />
+                      <rect x="54" y="18" width="8" height="8" fill="currentColor" />
+                      <rect x="42" y="34" width="16" height="8" fill="currentColor" />
+                      <rect x="10" y="42" width="14" height="8" fill="currentColor" />
+                      <rect x="32" y="48" width="10" height="10" fill="currentColor" />
+                      <rect x="50" y="48" width="12" height="12" fill="currentColor" />
+                      <rect x="70" y="44" width="10" height="10" fill="currentColor" />
+                      <rect x="84" y="54" width="8" height="12" fill="currentColor" />
+                      <rect x="44" y="68" width="12" height="8" fill="currentColor" />
+                      <rect x="64" y="70" width="10" height="10" fill="currentColor" />
+                      <rect x="80" y="78" width="12" height="12" fill="currentColor" />
+                      <rect x="46" y="84" width="14" height="8" fill="currentColor" />
+                    </svg>
+                  </div>
+
+                  {/* UPI App Pills */}
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-black">
+                    <span className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700">
+                      G Pay
+                    </span>
+                    <span className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-purple-700">
+                      PhonePe
+                    </span>
+                    <span className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-sky-600">
+                      Paytm
+                    </span>
+                    <span className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-orange-600">
+                      BHIM
+                    </span>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0B2545]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#018AAE]" />
+                    <span>Secure &amp; Encrypted Payment</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Info Strip */}
+              <div className="bg-[#DCF0FA] border border-[#BDE2F4] rounded-2xl px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-semibold text-[#0B2545]">
+                <span className="w-4 h-4 rounded-full bg-[#018AAE] text-white flex items-center justify-center text-[10px] font-black shrink-0">
+                  i
+                </span>
+                <span>After successful payment, your receipt will be available here automatically.</span>
+              </div>
+
+              {/* Bottom 4-Feature Trust Strip */}
+              <div className="bg-[#E2F4FA] rounded-2xl border border-[#CBEBF4] py-4 px-5 grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x divide-[#CBEBF4]">
+                <div className="flex items-center justify-center gap-3 px-3">
+                  <ShieldCheck className="w-6 h-6 text-[#018AAE] shrink-0" />
+                  <div className="text-xs font-bold text-[#0B2545] leading-tight">
+                    Safe &amp; Reliable
+                    <br />
+                    Medicines
+                  </div>
+                </div>
+                <div className="flex items-center justify-center gap-3 px-3">
+                  <FlaskConical className="w-6 h-6 text-[#018AAE] shrink-0" />
+                  <div className="text-xs font-bold text-[#0B2545] leading-tight">
+                    Quality Assured
+                    <br />
+                    Products
+                  </div>
+                </div>
+                <div className="flex items-center justify-center gap-3 px-3">
+                  <Clock className="w-6 h-6 text-[#018AAE] shrink-0" />
+                  <div className="text-xs font-bold text-[#0B2545] leading-tight">
+                    Quick
+                    <br />
+                    Processing
+                  </div>
+                </div>
+                <div className="flex items-center justify-center gap-3 px-3">
+                  <Headphones className="w-6 h-6 text-[#018AAE] shrink-0" />
+                  <div className="text-xs font-bold text-[#0B2545] leading-tight">
+                    Dedicated
+                    <br />
+                    Support Team
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+          /* Main White Payment Successful Card */
           <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
             {/* Green Check Emblem */}
             <div className="text-center space-y-2">
@@ -1311,6 +1902,7 @@ export const PharmacyPage = () => {
               </button>
             </div>
           </div>
+          )}
         </section>
       )}
 

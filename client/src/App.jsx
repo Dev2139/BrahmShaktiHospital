@@ -111,7 +111,10 @@ export default function App() {
           <Route path="/blood-bank/track-status" element={<BloodTrackPage />} />
           <Route path="/blood-bank/eligibility" element={<BloodEligibilityPage />} />
           <Route path="/blood-bank/faq" element={<BloodFaqPage />} />
-          <Route path="/pharmacy" element={<PharmacyPage />} />
+          <Route path="/pharmacy" element={<PharmacyPage mode="landing" />} />
+          <Route path="/pharmacy/medicines" element={<PharmacyPage mode="search" />} />
+          <Route path="/pharmacy/upload-prescription" element={<PharmacyPage mode="upload" />} />
+          <Route path="/pharmacy/track" element={<PharmacyPage mode="track" />} />
           <Route path="/facilities" element={<FacilitiesPage />} />
           <Route path="/lab-results" element={<LabResultsPage />} />
           <Route path="/search" element={<SearchPage />} />
