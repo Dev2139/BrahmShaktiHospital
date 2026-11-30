@@ -2287,21 +2287,13 @@ export const HomePage = () => {
                   </p>
                 </div>
 
-                {/* Buttons */}
-                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                {/* Single Button */}
+                <div className="pt-2">
                   <Link
                     to="/blood-bank"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 px-5 sm:px-6 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                   >
                     <span>Explore Blood Bank</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-
-                  <Link
-                    to="/blood-bank/request"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full border border-[#018AAE] text-[#018AAE] hover:bg-[#EBF8FA] text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-                  >
-                    <span>Request Blood</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -2346,21 +2338,13 @@ export const HomePage = () => {
                   </p>
                 </div>
 
-                {/* Buttons */}
-                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                {/* Single Button */}
+                <div className="pt-2">
                   <Link
                     to="/pharmacy"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 px-5 sm:px-6 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                   >
                     <span>Explore Pharmacy</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-
-                  <Link
-                    to="/pharmacy"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full border border-[#018AAE] text-[#018AAE] hover:bg-[#EBF8FA] text-xs sm:text-sm font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-                  >
-                    <span>Explore Medicines</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>

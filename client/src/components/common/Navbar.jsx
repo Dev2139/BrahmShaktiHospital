@@ -17,7 +17,8 @@ import {
   Heart,
   FileText,
   Hospital,
-  ArrowRight
+  ArrowRight,
+  Pill
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { departmentsData, doctorsData } from '../../data/seedData';
@@ -808,7 +809,7 @@ export const Navbar = () => {
                   setQuickSearchModalOpen(false);
                   setOpenMenu(null);
                 }}
-                className={`group flex items-center gap-2 px-4 py-2 text-xs xl:text-sm font-bold transition-all rounded-br-2xl cursor-pointer ${
+                className={`group flex items-center gap-2 px-4 py-2 text-xs xl:text-sm font-bold transition-all cursor-pointer ${
                   emergencyModalOpen
                     ? 'bg-rose-50 text-rose-700'
                     : 'text-rose-600 hover:text-rose-700 hover:bg-rose-50/60'
@@ -885,6 +886,24 @@ export const Navbar = () => {
               </div>
             )}
             </div>
+
+            {/* 3. Blood Bank */}
+            <Link
+              to="/blood-bank"
+              className="group flex items-center gap-2 px-4 py-2 text-xs xl:text-sm font-bold transition-all text-slate-700 hover:text-[#018AAE] hover:bg-slate-50 cursor-pointer"
+            >
+              <Droplets className="w-4 h-4 text-[#018AAE] transition-transform group-hover:scale-110" />
+              <span>Blood Bank</span>
+            </Link>
+
+            {/* 4. Pharmacy */}
+            <Link
+              to="/pharmacy"
+              className="group flex items-center gap-2 px-4 py-2 text-xs xl:text-sm font-bold transition-all rounded-br-2xl text-slate-700 hover:text-[#018AAE] hover:bg-slate-50 cursor-pointer"
+            >
+              <Pill className="w-4 h-4 text-[#018AAE] transition-transform group-hover:scale-110" />
+              <span>Pharmacy</span>
+            </Link>
           </div>
         </div>
       </div>
