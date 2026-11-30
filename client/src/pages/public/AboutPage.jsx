@@ -536,75 +536,69 @@ const LeadershipSection = () => {
       </div>
 
       {/* ── Managing Director ─────────────────────────────────────── */}
-      <div className="pt-2 pb-1">
+      <div className="pt-1 pb-1">
         {/* Section label */}
-        <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#018AAE] mb-4">
+        <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#018AAE] mb-3">
           <UserCheck className="w-4 h-4" />
           <span>Managing Director</span>
         </div>
 
-        {/* MD Card – full-width premium card */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B2545] via-[#0d3060] to-[#018AAE] shadow-2xl">
-          {/* Decorative circles */}
-          <div className="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/5" />
-          <div className="pointer-events-none absolute -bottom-20 -left-10 w-56 h-56 rounded-full bg-white/5" />
+        {/* MD Card – compact horizontal card matching core hospital palette */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F0FBFC] via-white to-[#E6F7FA] border border-[#B6EEF6] shadow-sm">
+          {/* subtle decorative circle */}
+          <div className="pointer-events-none absolute -top-10 -right-10 w-40 h-40 rounded-full bg-[#0DAFD5]/10" />
 
-          <div className="relative flex flex-col lg:flex-row gap-0">
-            {/* Left – Photo panel */}
-            <div className="lg:w-72 xl:w-80 shrink-0 flex items-end justify-center lg:justify-start pt-8 px-8 pb-0 lg:pb-0">
+          <div className="relative flex flex-col sm:flex-row">
+            {/* Left – Photo fills full height of card */}
+            <div className="sm:w-44 md:w-52 shrink-0 self-stretch border-b sm:border-b-0 sm:border-r border-[#B6EEF6] bg-[#E6F7FA]">
               <img
                 src="https://res.cloudinary.com/urzka7oz/image/upload/v1796017486/WhatsApp_Image_2026-11-27_at_10.57.24_PM.jpg"
                 alt="Shudhanshu Sharma – Managing Director"
-                className="w-48 h-56 sm:w-56 sm:h-64 lg:w-64 lg:h-72 object-cover object-top rounded-t-2xl shadow-xl ring-4 ring-white/20"
+                className="w-full h-56 sm:h-full object-cover object-top"
                 loading="lazy"
               />
             </div>
 
             {/* Right – Info panel */}
-            <div className="flex-1 p-6 sm:p-8 lg:pl-10 lg:pr-10 lg:py-10 text-white">
+            <div className="flex-1 p-5 sm:p-6 flex flex-col justify-center">
               {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-bold tracking-wide mb-4">
-                <span className="w-2 h-2 rounded-full bg-[#0DAFD5] animate-pulse" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6F7FA] border border-[#B6EEF6] text-[#018AAE] text-[10px] font-bold tracking-widest mb-2.5 w-fit">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0DAFD5] animate-pulse shrink-0" />
                 BRAHM SHAKTI HOSPITAL &amp; RESEARCH CENTRE
               </div>
 
-              <h2 className="font-serif text-2xl sm:text-3xl xl:text-4xl font-black leading-tight mb-1">
+              <h2 className="font-serif text-xl sm:text-2xl font-black text-slate-900 leading-tight mb-0.5">
                 Shudhanshu Sharma
               </h2>
-              <p className="text-[#7FD4E8] font-semibold text-sm sm:text-base mb-5">
+              <p className="text-[#018AAE] font-bold text-xs sm:text-sm mb-2.5">
                 Managing Director, Brahm Shakti Hospital
               </p>
 
               {/* Divider */}
-              <div className="w-12 h-1 rounded-full bg-[#0DAFD5] mb-6" />
+              <div className="w-10 h-0.5 rounded-full bg-[#018AAE] mb-3" />
 
-              {/* Vision statement */}
-              <p className="text-white/90 text-sm sm:text-base leading-relaxed mb-6 italic border-l-4 border-[#0DAFD5] pl-4">
-                "My vision is to build Brahm Shakti Hospital into North Delhi's most trusted centre of healthcare excellence — where every patient, regardless of background, receives world-class treatment delivered with compassion, transparency and dignity."
+              {/* Vision quote */}
+              <p className="text-slate-700 text-xs sm:text-sm leading-relaxed italic border-l-2 border-[#018AAE] pl-3 mb-3.5">
+                "My vision is to transform Brahm Shakti Hospital into North Delhi's most trusted healthcare institution — delivering world-class, compassionate and affordable care for every patient, every time."
               </p>
 
-              {/* Key Vision Pillars */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+              {/* 4 compact vision pillars in 2×2 grid */}
+              <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2">
                 {[
-                  { icon: '🏥', title: 'Patient-First Culture', desc: 'Every clinical decision centres around the patient\'s safety, comfort and informed consent.' },
-                  { icon: '🔬', title: 'Technology-Led Care', desc: 'Continuous investment in advanced diagnostics, minimally invasive surgery and digital health infrastructure.' },
-                  { icon: '🤝', title: 'Ethical Practice', desc: 'Zero-tolerance for unethical billing. Transparent, evidence-based treatment at subsidised rates for all.' },
-                  { icon: '🌱', title: 'Community Impact', desc: 'Free health camps, preventive screenings and outreach programmes across Rohini, Budh Vihar and surrounding areas.' },
+                  { icon: '🏥', title: 'Patient-First', desc: 'Safety & dignity at the heart of every decision.' },
+                  { icon: '🔬', title: 'Advanced Care', desc: 'Latest diagnostics & minimally invasive surgery.' },
+                  { icon: '🤝', title: 'Ethical Practice', desc: 'Transparent, evidence-based subsidised treatment.' },
+                  { icon: '🌱', title: 'Community', desc: 'Free camps & outreach across Rohini & Budh Vihar.' },
                 ].map((v, i) => (
-                  <div key={i} className="flex items-start gap-3 bg-white/10 backdrop-blur-sm rounded-xl p-3">
-                    <span className="text-xl shrink-0">{v.icon}</span>
+                  <div key={i} className="flex items-start gap-2 bg-white/90 border border-[#B6EEF6]/80 rounded-xl p-2.5 shadow-2xs">
+                    <span className="text-sm shrink-0 mt-0.5">{v.icon}</span>
                     <div>
-                      <div className="font-bold text-xs text-[#7FD4E8] uppercase tracking-wide">{v.title}</div>
-                      <p className="text-white/80 text-xs mt-0.5 leading-relaxed">{v.desc}</p>
+                      <div className="font-bold text-[10px] text-[#018AAE] uppercase tracking-wide leading-tight">{v.title}</div>
+                      <p className="text-slate-600 text-[10px] mt-0.5 leading-relaxed">{v.desc}</p>
                     </div>
                   </div>
                 ))}
               </div>
-
-              {/* Bio / About */}
-              <p className="text-white/75 text-xs sm:text-sm leading-relaxed">
-                Under Mr. Sharma's strategic leadership, Brahm Shakti Hospital has grown from a neighbourhood clinic into a 250+ bedded multi-specialty tertiary care institution serving tens of thousands of patients annually. His philosophy of <strong className="text-white/90">compassionate, affordable healthcare</strong> underpins every expansion — from the state-of-the-art ICU to the NABH-accredited blood bank and 24×7 emergency trauma centre.
-              </p>
             </div>
           </div>
         </div>
