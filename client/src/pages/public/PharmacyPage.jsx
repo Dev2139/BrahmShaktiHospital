@@ -278,13 +278,15 @@ export const PharmacyPage = () => {
     );
   };
 
-  const getCardQty = (id) => cardQuantities[id] || 1;
+  const getMedKey = (item) => item?._id || item?.id || item?.sku || item?.name || '';
 
-  const updateCardQty = (id, delta, maxStock) => {
+  const getCardQty = (key) => cardQuantities[key] || 1;
+
+  const updateCardQty = (key, delta, maxStock) => {
     setCardQuantities((prev) => {
-      const current = prev[id] || 1;
+      const current = prev[key] || 1;
       const next = Math.max(1, Math.min(current + delta, maxStock || 99));
-      return { ...prev, [id]: next };
+      return { ...prev, [key]: next };
     });
   };
 
@@ -293,23 +295,37 @@ export const PharmacyPage = () => {
       toast.error('Product is currently out of stock.');
       return;
     }
-    const qtyToAdd = getCardQty(product._id);
+    const key = getMedKey(product);
+    const qtyToAdd = getCardQty(key);
     setCart((prev) => {
-      const existing = prev.find((c) => c._id === product._id);
+      const existing = prev.find((c) => getMedKey(c) === key);
       if (existing) {
         return prev.map((c) =>
-          c._id === product._id
-            ? { ...c, qty: Math.min(c.qty + qtyToAdd, product.stock) }
+          getMedKey(c) === key
+            ? { ...c, qty: Math.min(c.qty + qtyToAdd, product.stock || 99) }
             : c
         );
       }
-      return [...prev, { ...product, qty: qtyToAdd }];
+      return [...prev, { ...product, _medKey: key, qty: qtyToAdd }];
     });
     toast.success(`Added ${product.name} (Qty: ${qtyToAdd})`);
   };
 
-  const removeFromCart = (id) => {
-    setCart((prev) => prev.filter((c) => c._id !== id));
+  const updateCartQty = (key, delta) => {
+    setCart((prev) =>
+      prev
+        .map((c) => {
+          if (getMedKey(c) !== key) return c;
+          const nextQty = c.qty + delta;
+          if (nextQty <= 0) return null;
+          return { ...c, qty: Math.min(nextQty, c.stock || 99) };
+        })
+        .filter(Boolean)
+    );
+  };
+
+  const removeFromCart = (key) => {
+    setCart((prev) => prev.filter((c) => getMedKey(c) !== key));
   };
 
   const totalSelectedUnits = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -755,7 +771,7 @@ export const PharmacyPage = () => {
                 {/* Category */}
                 <div className="space-y-2 pt-2 border-t border-slate-100">
                   <h4 className="text-xs font-black text-[#0B2545]">Category</h4>
-                  <div className="space-y-1.5 text-xs max-h-[180px] overflow-y-auto pr-1">
+                  <div className="space-y-1.5 text-xs max-h-[245px] overflow-y-auto pr-1 pb-1">
                     {categoryCounts.map(([cat, count]) => (
                       <label key={cat} className="flex items-center gap-2 cursor-pointer select-none">
                         <input
@@ -841,10 +857,11 @@ export const PharmacyPage = () => {
                   No medicines found matching your filters.
                 </div>
               ) : (
-                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 auto-rows-fr">
+                <div className="flex-1 grid grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3.5 auto-rows-fr">
                   {paginatedProducts.map((item, idx) => {
+                    const medKey = getMedKey(item);
                     const isInStock = (item.stock ?? 0) > 0;
-                    const qty = getCardQty(item._id);
+                    const qty = getCardQty(medKey);
                     const medImage =
                       item.image ||
                       (idx % 3 === 2
@@ -853,11 +870,11 @@ export const PharmacyPage = () => {
 
                     return (
                       <div
-                        key={item._id}
-                        className="h-full min-h-[152px] bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 flex items-center gap-3.5 hover:border-[#018AAE]/40 transition-colors"
+                        key={medKey}
+                        className="h-full min-h-[152px] bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-2.5 sm:p-3.5 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3.5 hover:border-[#018AAE]/40 transition-colors"
                       >
                         {/* Left Medicine Product Image */}
-                        <div className="w-24 h-24 rounded-xl bg-white border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+                        <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-xl bg-white border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden p-1.5">
                           <img
                             src={medImage}
                             alt={item.name}
@@ -866,15 +883,15 @@ export const PharmacyPage = () => {
                         </div>
 
                         {/* Right Details */}
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-sm font-black text-[#0B2545] leading-tight line-clamp-2">
+                        <div className="flex-1 min-w-0 w-full text-center sm:text-left">
+                          <h4 className="text-xs sm:text-sm font-black text-[#0B2545] leading-tight line-clamp-2">
                             {item.name}
                           </h4>
-                          <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-snug">
+                          <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-snug">
                             {item.genericName || 'Hospital-grade pharmaceutical formulation.'}
                           </p>
 
-                          <div className="mt-1 flex items-center gap-1 text-[11px] font-bold">
+                          <div className="mt-1 flex items-center justify-center sm:justify-start gap-1 text-[10px] sm:text-[11px] font-bold">
                             {isInStock ? (
                               <>
                                 <CheckCircle2 className="w-3.5 h-3.5 text-[#109D58] shrink-0" />
@@ -886,12 +903,12 @@ export const PharmacyPage = () => {
                           </div>
 
                           {/* Qty Stepper + Add Button */}
-                          <div className="flex items-center gap-2 mt-2">
-                            <div className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 gap-2 text-xs font-bold text-[#0B2545]">
+                          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 mt-2">
+                            <div className="inline-flex items-center rounded-full border border-slate-200 bg-white px-1.5 sm:px-2 py-0.5 gap-1.5 sm:gap-2 text-xs font-bold text-[#0B2545]">
                               <button
                                 type="button"
                                 disabled={!isInStock}
-                                onClick={() => updateCardQty(item._id, -1, item.stock)}
+                                onClick={() => updateCardQty(medKey, -1, item.stock)}
                                 className="hover:text-[#018AAE] disabled:opacity-40 cursor-pointer"
                               >
                                 <Minus className="w-3 h-3" />
@@ -900,7 +917,7 @@ export const PharmacyPage = () => {
                               <button
                                 type="button"
                                 disabled={!isInStock}
-                                onClick={() => updateCardQty(item._id, 1, item.stock)}
+                                onClick={() => updateCardQty(medKey, 1, item.stock)}
                                 className="hover:text-[#018AAE] disabled:opacity-40 cursor-pointer"
                               >
                                 <Plus className="w-3 h-3" />
@@ -911,7 +928,7 @@ export const PharmacyPage = () => {
                               type="button"
                               disabled={!isInStock}
                               onClick={() => addToCart(item)}
-                              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#018AAE] hover:bg-[#007595] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-black cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full bg-[#018AAE] hover:bg-[#007595] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-black cursor-pointer transition-colors"
                             >
                               <ShoppingCart className="w-3 h-3" />
                               <span>Add</span>
@@ -941,34 +958,51 @@ export const PharmacyPage = () => {
                   </span>
                 ) : (
                   <div className="flex flex-wrap items-center gap-3 divide-x divide-slate-200">
-                    {cart.map((c, idx) => (
-                      <div
-                        key={c._id}
-                        className={`flex items-center gap-2.5 ${idx > 0 ? 'pl-3' : ''}`}
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-0.5">
-                          <img
-                            src={c.image || (idx % 2 === 0 ? '/assets/images/med_box_blue.jpg' : '/assets/images/med_bottle_orange.jpg')}
-                            alt={c.name}
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-                        <div className="leading-tight">
-                          <div className="text-xs font-black text-[#0B2545]">{c.name}</div>
-                          <div className="text-[11px] text-slate-500 font-medium">
-                            Qty: {c.qty}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeFromCart(c._id)}
-                          className="w-5 h-5 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center cursor-pointer"
-                          title="Remove"
+                    {cart.map((c, idx) => {
+                      const medKey = getMedKey(c);
+                      return (
+                        <div
+                          key={medKey}
+                          className={`flex items-center gap-2.5 ${idx > 0 ? 'pl-3' : ''}`}
                         >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ))}
+                          <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+                            <img
+                              src={c.image || (idx % 2 === 0 ? '/assets/images/med_box_blue.jpg' : '/assets/images/med_bottle_orange.jpg')}
+                              alt={c.name}
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                          <div className="leading-tight">
+                            <div className="text-xs font-black text-[#0B2545]">{c.name}</div>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-600 font-semibold mt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => updateCartQty(medKey, -1)}
+                                className="w-4 h-4 rounded-full border border-slate-200 hover:border-[#018AAE] flex items-center justify-center cursor-pointer"
+                              >
+                                <Minus className="w-2.5 h-2.5" />
+                              </button>
+                              <span>Qty: {c.qty}</span>
+                              <button
+                                type="button"
+                                onClick={() => updateCartQty(medKey, 1)}
+                                className="w-4 h-4 rounded-full border border-slate-200 hover:border-[#018AAE] flex items-center justify-center cursor-pointer"
+                              >
+                                <Plus className="w-2.5 h-2.5" />
+                              </button>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeFromCart(medKey)}
+                            className="w-5 h-5 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center cursor-pointer"
+                            title="Remove"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1282,10 +1316,10 @@ export const PharmacyPage = () => {
 
       {/* 6. PATIENT DETAILS & CHECKOUT MODAL (ONLY UPI + EMAIL OTP VERIFICATION) */}
       {checkoutModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden my-4">
+        <div className="fixed inset-0 z-[120] bg-slate-900/55 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto my-auto">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div className="sticky top-0 z-10 bg-white px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Pill className="w-5 h-5 text-[#018AAE]" />
                 <h3 className="text-base sm:text-lg font-black text-[#0B2545]">
