@@ -3,34 +3,35 @@ import User from '../models/User.js';
 import Patient from '../models/Patient.js';
 import { isMongoConnected } from '../config/db.js';
 import { usersData, patientsData } from '../data/seedData.js';
-import { sendOtpSms, normalizeIndianMobile } from '../services/smsService.js';
+import { sendOtpEmail } from '../services/emailService.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'brahm_shakti_hospital_jwt_secret_key_2026_secured';
 
 // In-memory OTP storage with TTL for high reliability
-// Map: clean10Phone -> { otp, expiresAt, patientName, uhid, type }
+// Map: cleanEmail -> { otp, expiresAt, patientName, uhid, type }
 const otpStore = new Map();
 
-// Helper to generate 6-digit numerical OTP
 const generate6DigitOtp = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
-const findRegisteredByPhone = async (clean10) => {
+const isValidEmail = (email = '') => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+const findRegisteredByEmail = async (cleanEmail) => {
   let existingUser = null;
   let existingPatient = null;
 
   if (isMongoConnected) {
-    const phoneRegex = new RegExp(`${clean10}$`);
-    existingUser = await User.findOne({ phone: phoneRegex });
-    existingPatient = await Patient.findOne({ phone: phoneRegex });
+    const emailRegex = new RegExp(`^${cleanEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+    existingUser = await User.findOne({ email: emailRegex });
+    existingPatient = await Patient.findOne({ email: emailRegex });
   }
 
   if (!existingUser) {
-    existingUser = usersData.find((u) => u.phone && normalizeIndianMobile(u.phone) === clean10);
+    existingUser = usersData.find((u) => u.email && u.email.trim().toLowerCase() === cleanEmail);
   }
   if (!existingPatient) {
-    existingPatient = patientsData.find((p) => p.phone && normalizeIndianMobile(p.phone) === clean10);
+    existingPatient = patientsData.find((p) => p.email && p.email.trim().toLowerCase() === cleanEmail);
   }
 
   return { existingUser, existingPatient };
@@ -38,20 +39,20 @@ const findRegisteredByPhone = async (clean10) => {
 
 /**
  * POST /api/auth/send-otp
- * Body: { phone, type: 'registered_patient' | 'new_patient', name? }
+ * Body: { email, type: 'registered_patient' | 'new_patient', name? }
  *
- * Dispatches a 6-digit SMS OTP via Ping4SMS (site.ping4sms.com).
+ * Dispatches a 6-digit Email OTP via Nodemailer (emailService.js).
  */
 export const sendOtp = async (req, res) => {
   try {
-    const rawPhone = req.body.phone || req.body.mobile || '';
+    const rawEmail = req.body.email || '';
     const type = req.body.type || 'registered_patient';
-    const clean10 = normalizeIndianMobile(rawPhone);
+    const cleanEmail = String(rawEmail).trim().toLowerCase();
 
-    if (clean10.length !== 10) {
+    if (!isValidEmail(cleanEmail)) {
       return res.status(400).json({
         success: false,
-        message: 'A valid 10-digit mobile number is required.'
+        message: 'A valid email address is required.'
       });
     }
 
@@ -59,14 +60,14 @@ export const sendOtp = async (req, res) => {
     let uhid = '';
 
     if (type === 'registered_patient') {
-      const { existingUser, existingPatient } = await findRegisteredByPhone(clean10);
+      const { existingUser, existingPatient } = await findRegisteredByEmail(cleanEmail);
 
       if (!existingUser && !existingPatient) {
         return res.status(404).json({
           success: false,
           userNotFound: true,
           message:
-            'No registered patient account found with this mobile number. Please register as a new patient.'
+            'No registered patient account found with this email address. Please register as a new patient.'
         });
       }
 
@@ -84,7 +85,7 @@ export const sendOtp = async (req, res) => {
     const otp = generate6DigitOtp();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-    otpStore.set(clean10, {
+    otpStore.set(cleanEmail, {
       otp,
       expiresAt,
       patientName,
@@ -92,28 +93,29 @@ export const sendOtp = async (req, res) => {
       type
     });
 
-    console.log(`[SMS OTP] Generated OTP ${otp} for +91${clean10} (Type: ${type}, Expires: 10m)`);
+    console.log(`[Email OTP] Generated OTP ${otp} for ${cleanEmail} (Type: ${type}, Expires: 10m)`);
 
-    const smsResult = await sendOtpSms({
-      to: clean10,
+    const emailResult = await sendOtpEmail({
+      to: cleanEmail,
       otp,
-      patientName
+      patientName,
+      isRegistered: type === 'registered_patient',
+      uhid
     });
 
     return res.status(200).json({
       success: true,
-      message: `Verification OTP has been sent via SMS to +91 ${clean10}`,
-      phone: clean10,
+      message: `Verification OTP has been sent to ${cleanEmail}`,
+      email: cleanEmail,
       expiresInMinutes: 10,
-      simulated: smsResult.simulated,
-      // Provided in non-production or when Ping4SMS credentials are not yet configured
-      demoOtp: process.env.NODE_ENV !== 'production' || smsResult.simulated ? otp : undefined
+      simulated: Boolean(emailResult?.simulated),
+      demoOtp: process.env.NODE_ENV !== 'production' || emailResult?.simulated ? otp : undefined
     });
   } catch (error) {
     console.error('[sendOtp] Error:', error);
     return res.status(500).json({
       success: false,
-      message: 'Failed to dispatch SMS verification OTP.',
+      message: 'Failed to dispatch Email verification OTP.',
       error: error.message
     });
   }
@@ -121,25 +123,24 @@ export const sendOtp = async (req, res) => {
 
 /**
  * POST /api/auth/verify-otp
- * Body: { phone, otp, type }
- * Verifies the submitted SMS OTP against stored OTP.
- * For registered patients, establishes a session token and returns the user profile.
+ * Body: { email, otp, type }
+ * Verifies the submitted Email OTP against stored OTP.
  */
 export const verifyOtp = async (req, res) => {
   try {
-    const rawPhone = req.body.phone || req.body.mobile || '';
+    const rawEmail = req.body.email || '';
     const { otp, type = 'registered_patient' } = req.body;
-    const clean10 = normalizeIndianMobile(rawPhone);
+    const cleanEmail = String(rawEmail).trim().toLowerCase();
 
-    if (clean10.length !== 10 || !otp) {
+    if (!isValidEmail(cleanEmail) || !otp) {
       return res.status(400).json({
         success: false,
-        message: '10-digit mobile number and 6-digit OTP code are required.'
+        message: 'Valid email address and 6-digit OTP code are required.'
       });
     }
 
     const cleanOtp = otp.toString().trim();
-    const storedData = otpStore.get(clean10);
+    const storedData = otpStore.get(cleanEmail);
 
     if (!storedData) {
       return res.status(400).json({
@@ -149,7 +150,7 @@ export const verifyOtp = async (req, res) => {
     }
 
     if (Date.now() > storedData.expiresAt) {
-      otpStore.delete(clean10);
+      otpStore.delete(cleanEmail);
       return res.status(400).json({
         success: false,
         message: 'Verification OTP has expired. Please request a new OTP.'
@@ -159,21 +160,21 @@ export const verifyOtp = async (req, res) => {
     if (storedData.otp !== cleanOtp) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid verification code. Please check your SMS and try again.'
+        message: 'Invalid verification code. Please check your email inbox and try again.'
       });
     }
 
     // OTP is valid! Consume it.
-    otpStore.delete(clean10);
+    otpStore.delete(cleanEmail);
 
     if (type === 'registered_patient') {
-      const { existingUser, existingPatient } = await findRegisteredByPhone(clean10);
+      const { existingUser, existingPatient } = await findRegisteredByEmail(cleanEmail);
 
       const patientProfile = {
         name: existingPatient?.name || existingUser?.name || storedData.patientName,
-        email: existingPatient?.email || existingUser?.email || '',
+        email: existingPatient?.email || existingUser?.email || cleanEmail,
         role: 'patient',
-        phone: existingPatient?.phone || existingUser?.phone || `+91-${clean10}`,
+        phone: existingPatient?.phone || existingUser?.phone || '',
         uhid:
           existingPatient?.uhid ||
           existingPatient?.patientId ||
@@ -200,7 +201,7 @@ export const verifyOtp = async (req, res) => {
       return res.status(200).json({
         success: true,
         verified: true,
-        message: 'Mobile OTP verified successfully.',
+        message: 'Email OTP verified successfully.',
         token,
         user: patientProfile
       });
@@ -209,7 +210,7 @@ export const verifyOtp = async (req, res) => {
     return res.status(200).json({
       success: true,
       verified: true,
-      message: 'Mobile OTP verified successfully.'
+      message: 'Email OTP verified successfully.'
     });
   } catch (error) {
     console.error('[verifyOtp] Error:', error);

@@ -77,7 +77,7 @@ const BLOOD_COMPONENTS = [
 const WORKFLOW_STEPS = [
   { id: 1, title: 'Requester & Patient Registration', short: 'Requester &\nPatient Registration', Icon: User },
   { id: 2, title: 'Blood Component Selection', short: 'Blood Component &\nAvailability Selection', Icon: Droplet },
-  { id: 3, title: 'Mobile OTP Verification', short: 'Mobile OTP\nVerification', Icon: ShieldCheck },
+  { id: 3, title: 'Email OTP Verification', short: 'Email OTP\nVerification', Icon: ShieldCheck },
   { id: 4, title: 'Request Submission & Reference ID', short: 'Request Submission\n& Reference ID', Icon: FileText },
   { id: 5, title: 'Admin Availability & Approval', short: 'Admin Availability\n& Approval', Icon: CheckCircle2 },
   { id: 6, title: 'Secure Online Payment', short: 'Secure Online\nPayment', Icon: CreditCard },
@@ -209,6 +209,10 @@ export const BloodRequestPage = () => {
       toast.error('Please enter a valid 10-digit requester mobile number');
       return;
     }
+    if (!formData.email.trim() || !formData.email.includes('@')) {
+      toast.error('Please enter a valid email address for OTP verification');
+      return;
+    }
     if (!formData.patientName.trim()) {
       toast.error('Please enter patient name');
       return;
@@ -236,10 +240,10 @@ export const BloodRequestPage = () => {
   };
 
   const handleContinueToOtp = async () => {
-    const cleanPhone = formData.requesterPhone.replace(/\D/g, '').slice(-10);
+    const cleanEmail = formData.email.trim().toLowerCase();
     try {
       const res = await api.post('/auth/send-otp', {
-        phone: cleanPhone,
+        email: cleanEmail,
         type: 'new_patient',
         name: formData.requesterName
       });
@@ -253,7 +257,7 @@ export const BloodRequestPage = () => {
     setOtpTimer(45);
     setOtpCode(['', '', '', '', '', '']);
     setCurrentStep(3);
-    toast.success(`OTP sent to +91 ${cleanPhone}`);
+    toast.success(`Email OTP sent to ${cleanEmail}`);
   };
 
   const handleOtpChange = (index, value) => {
@@ -273,10 +277,10 @@ export const BloodRequestPage = () => {
   };
 
   const handleResendOtp = async () => {
-    const cleanPhone = formData.requesterPhone.replace(/\D/g, '').slice(-10);
+    const cleanEmail = formData.email.trim().toLowerCase();
     try {
       const res = await api.post('/auth/send-otp', {
-        phone: cleanPhone,
+        email: cleanEmail,
         type: 'new_patient',
         name: formData.requesterName
       });
@@ -288,7 +292,7 @@ export const BloodRequestPage = () => {
     }
     setOtpTimer(45);
     setOtpCode(['', '', '', '', '', '']);
-    toast.success(`New OTP sent to +91 ${cleanPhone}`);
+    toast.success(`New Email OTP sent to ${cleanEmail}`);
   };
 
   const handleVerifyAndSubmit = async (e) => {
@@ -301,9 +305,20 @@ export const BloodRequestPage = () => {
     setIsSubmitting(true);
     const generatedId = `BSH-BR-2026-${Math.floor(10000 + Math.random() * 90000)}`;
     const cleanPhone = formData.requesterPhone.replace(/\D/g, '').slice(-10);
+    const cleanEmail = formData.email.trim().toLowerCase();
     const nowStr = formatTimestamp();
 
     try {
+      const verifyRes = await api.post('/auth/verify-otp', {
+        email: cleanEmail,
+        otp: otpCode.join(''),
+        type: 'new_patient'
+      });
+      if (!verifyRes.data?.success) {
+        toast.error(verifyRes.data?.message || 'Invalid or expired Email OTP');
+        setIsSubmitting(false);
+        return;
+      }
       const payload = {
         requesterName: formData.requesterName,
         relationship: formData.relationship,
@@ -1573,7 +1588,7 @@ export const BloodRequestPage = () => {
                     onClick={handleContinueToOtp}
                     className="inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#018AAE] hover:bg-[#007595] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#018AAE]/20 transition-all active:scale-95 cursor-pointer"
                   >
-                    <span>Continue to Mobile Verification</span>
+                    <span>Continue to Email Verification</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -1586,7 +1601,7 @@ export const BloodRequestPage = () => {
                 <div className="-mx-4 sm:-mx-5 -mt-4 sm:-mt-5">
                   <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-tl-3xl rounded-br-2xl bg-[#018AAE] text-white text-xs sm:text-sm font-black shadow-xs">
                     <ShieldCheck className="w-4 h-4" />
-                    <span>Mobile OTP Verification</span>
+                    <span>Email OTP Verification</span>
                   </div>
                 </div>
 
@@ -1594,7 +1609,7 @@ export const BloodRequestPage = () => {
                   <div className="md:col-span-4 flex items-center justify-center">
                     <img
                       src="/assets/images/otp_phone_shield.jpg"
-                      alt="Mobile OTP Verification"
+                      alt="Email OTP Verification"
                       className="w-40 sm:w-44 h-auto object-contain select-none"
                     />
                   </div>
@@ -1605,10 +1620,10 @@ export const BloodRequestPage = () => {
                         Enter the 6-Digit OTP
                       </h3>
                       <p className="text-xs text-slate-600">
-                        We have sent a 6-digit OTP to your mobile number
+                        We have sent a 6-digit OTP to your email address
                       </p>
-                      <div className="text-sm sm:text-base font-black text-[#0B2545] tracking-wide">
-                        +91 {formData.requesterPhone.slice(0, 5)} {formData.requesterPhone.slice(5)}
+                      <div className="text-sm sm:text-base font-black text-[#0B2545] tracking-wide break-all">
+                        {formData.email.trim().toLowerCase()}
                       </div>
                     </div>
 

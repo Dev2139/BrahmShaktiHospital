@@ -131,14 +131,19 @@ export const BloodDonatePage = () => {
       toast.error('Please select a preferred donation date');
       return;
     }
+    if (!formData.email.trim() || !formData.email.includes('@')) {
+      toast.error('Please enter a valid email address for OTP verification');
+      return;
+    }
     if (!formData.agreedToTerms) {
       toast.error('Please accept the voluntary blood donation agreement');
       return;
     }
 
+    const cleanEmail = formData.email.trim().toLowerCase();
     try {
       const res = await api.post('/auth/send-otp', {
-        phone: formData.mobileNumber,
+        email: cleanEmail,
         type: 'new_patient',
         name: formData.fullName
       });
@@ -152,7 +157,7 @@ export const BloodDonatePage = () => {
     setOtpTimer(45);
     setOtpCode(['', '', '', '', '', '']);
     setCurrentStep(2);
-    toast.success(`OTP sent to +91 ${formData.mobileNumber}`);
+    toast.success(`Email OTP sent to ${cleanEmail}`);
   };
 
   // Step 2: Handle OTP input
@@ -179,9 +184,10 @@ export const BloodDonatePage = () => {
   };
 
   const handleResendOtp = async () => {
+    const cleanEmail = formData.email.trim().toLowerCase();
     try {
       const res = await api.post('/auth/send-otp', {
-        phone: formData.mobileNumber,
+        email: cleanEmail,
         type: 'new_patient',
         name: formData.fullName
       });
@@ -193,7 +199,7 @@ export const BloodDonatePage = () => {
     }
     setOtpTimer(45);
     setOtpCode(['', '', '', '', '', '']);
-    toast.success(`New OTP sent to +91 ${formData.mobileNumber}`);
+    toast.success(`New Email OTP sent to ${cleanEmail}`);
   };
 
   // Step 2 -> Step 3: Verify OTP and Create Appointment
@@ -209,6 +215,18 @@ export const BloodDonatePage = () => {
     setIsSubmitting(true);
 
     try {
+      const cleanEmail = formData.email.trim().toLowerCase();
+      const verifyRes = await api.post('/auth/verify-otp', {
+        email: cleanEmail,
+        otp: enteredOtp,
+        type: 'new_patient'
+      });
+      if (!verifyRes.data?.success) {
+        toast.error(verifyRes.data?.message || 'Invalid or expired Email OTP');
+        setIsVerifyingOtp(false);
+        setIsSubmitting(false);
+        return;
+      }
       // Calculate age if DOB provided
       const birthDate = formData.dateOfBirth ? new Date(formData.dateOfBirth) : null;
       const donorAge = birthDate ? Math.floor((Date.now() - birthDate.getTime()) / 3.15576e10) : 25;
@@ -743,7 +761,7 @@ export const BloodDonatePage = () => {
                 <div>
                   <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#018AAE] text-white text-xs font-black shadow-xs">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Mobile OTP Verification</span>
+                    <span>Email OTP Verification</span>
                   </div>
                 </div>
 
@@ -753,7 +771,7 @@ export const BloodDonatePage = () => {
                   <div className="md:col-span-4 flex items-center justify-center">
                     <img
                       src="/assets/images/otp_phone_shield.jpg"
-                      alt="Mobile OTP Verification"
+                      alt="Email OTP Verification"
                       className="w-40 sm:w-44 h-auto object-contain select-none"
                     />
                   </div>
@@ -765,10 +783,10 @@ export const BloodDonatePage = () => {
                         Enter the 6-Digit OTP
                       </h3>
                       <p className="text-xs text-slate-600">
-                        We have sent a 6-digit OTP to your mobile number
+                        We have sent a 6-digit OTP to your email address
                       </p>
-                      <div className="text-sm sm:text-base font-black text-[#0B2545] tracking-wide">
-                        +91 {formData.mobileNumber.slice(0, 5)} {formData.mobileNumber.slice(5)}
+                      <div className="text-sm sm:text-base font-black text-[#0B2545] tracking-wide break-all">
+                        {formData.email.trim().toLowerCase()}
                       </div>
                     </div>
 

@@ -35,8 +35,8 @@ export const PatientTypePage = () => {
   // Preserve consultation booking parameters
   const queryString = searchParams.toString() ? `?${searchParams.toString()}` : '';
 
-  // Registered Patient SMS OTP State
-  const [registeredPhone, setRegisteredPhone] = useState('');
+  // Registered Patient Email OTP State
+  const [registeredEmail, setRegisteredEmail] = useState('');
   const [registeredOtp, setRegisteredOtp] = useState('');
   const [enteredOtp, setEnteredOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -57,15 +57,15 @@ export const PatientTypePage = () => {
 
   const handleSendRegisteredOtp = async (e) => {
     e.preventDefault();
-    const cleanPhone = registeredPhone.replace(/\D/g, '').slice(-10);
-    if (cleanPhone.length !== 10) {
-      toast.error('Please enter a valid 10-digit mobile number.');
+    const cleanEmail = registeredEmail.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      toast.error('Please enter a valid registered email address.');
       return;
     }
     setSendingOtp(true);
     try {
       const res = await api.post('/auth/send-otp', {
-        phone: cleanPhone,
+        email: cleanEmail,
         type: 'registered_patient'
       });
 
@@ -76,18 +76,18 @@ export const PatientTypePage = () => {
         setOtpSent(true);
         setOtpTimer(60);
         setEnteredOtp('');
-        toast.success(`SMS Verification OTP sent to +91 ${cleanPhone}`);
+        toast.success(`Email Verification OTP sent to ${cleanEmail}`);
       }
     } catch (err) {
       console.error('Send OTP error:', err);
       if (err.response?.status === 404 || err.response?.data?.userNotFound) {
         toast.error(
           err.response?.data?.message ||
-            'No registered patient account found with this mobile number. Please register as a new patient.',
+            'No registered patient account found with this email address. Please register as a new patient.',
           { duration: 5500 }
         );
       } else {
-        toast.error(err.response?.data?.message || 'Failed to dispatch SMS OTP. Please try again.');
+        toast.error(err.response?.data?.message || 'Failed to dispatch Email OTP. Please try again.');
       }
     } finally {
       setSendingOtp(false);
@@ -95,10 +95,10 @@ export const PatientTypePage = () => {
   };
 
   const handleResendRegisteredOtp = async () => {
-    const cleanPhone = registeredPhone.replace(/\D/g, '').slice(-10);
+    const cleanEmail = registeredEmail.trim().toLowerCase();
     try {
       const res = await api.post('/auth/send-otp', {
-        phone: cleanPhone,
+        email: cleanEmail,
         type: 'registered_patient'
       });
       if (res.data?.success) {
@@ -106,10 +106,10 @@ export const PatientTypePage = () => {
           setRegisteredOtp(res.data.demoOtp);
         }
         setOtpTimer(60);
-        toast.success(`New SMS OTP sent to +91 ${cleanPhone}`);
+        toast.success(`New Email OTP sent to ${cleanEmail}`);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to resend SMS OTP.');
+      toast.error(err.response?.data?.message || 'Failed to resend Email OTP.');
     }
   };
 
@@ -122,9 +122,9 @@ export const PatientTypePage = () => {
 
     setVerifyingOtp(true);
     try {
-      const cleanPhone = registeredPhone.replace(/\D/g, '').slice(-10);
+      const cleanEmail = registeredEmail.trim().toLowerCase();
       const res = await api.post('/auth/verify-otp', {
-        phone: cleanPhone,
+        email: cleanEmail,
         otp: enteredOtp.trim(),
         type: 'registered_patient'
       });
@@ -435,15 +435,15 @@ export const PatientTypePage = () => {
               </div>
             </div>
 
-            {/* Icon Circle (Phone Icon in Soft Cyan Circle matching reference) */}
+            {/* Icon Circle (Mail Icon in Soft Cyan Circle) */}
             <div className="pt-6 pb-2 flex justify-center">
               <div className="w-14 h-14 rounded-full bg-[#E9F8FA] border border-[#B6EEF6] flex items-center justify-center text-[#018AAE] shadow-2xs">
-                <Phone className="w-6 h-6 stroke-[1.8]" />
+                <Mail className="w-6 h-6 stroke-[1.8]" />
               </div>
             </div>
 
             {!otpSent ? (
-              /* ================= PHASE 1: MOBILE NUMBER INPUT ================= */
+              /* ================= PHASE 1: EMAIL ADDRESS INPUT ================= */
               <div className="space-y-6 pt-1">
                 {/* Title & Subtitle */}
                 <div className="text-center space-y-1.5">
@@ -451,34 +451,32 @@ export const PatientTypePage = () => {
                     Registered Patient Verification
                   </h1>
                   <p className="text-xs sm:text-[13px] text-slate-500 font-medium">
-                    Enter your registered mobile number to receive an instant SMS verification OTP.
+                    Enter your registered email address to receive an instant verification OTP.
                   </p>
                 </div>
 
                 {/* Form */}
                 <form onSubmit={handleSendRegisteredOtp} className="space-y-5">
-                  {/* Registered Mobile Number Field */}
+                  {/* Registered Email Address Field */}
                   <div className="space-y-1.5">
                     <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 block">
-                      REGISTERED MOBILE NUMBER *
+                      REGISTERED EMAIL ADDRESS *
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 gap-1.5">
-                        <Phone className="w-4 h-4 text-slate-400" />
-                        <span className="text-xs font-bold text-slate-600 border-r border-slate-200 pr-2">+91</span>
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                        <Mail className="w-4 h-4 text-slate-400" />
                       </div>
                       <input
-                        type="tel"
+                        type="email"
                         required
-                        maxLength={10}
-                        value={registeredPhone}
-                        onChange={(e) => setRegisteredPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        placeholder="e.g. 9873456780"
-                        className="w-full pl-[76px] pr-3.5 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-white text-slate-800 focus:border-[#018AAE] focus:ring-2 focus:ring-[#018AAE]/15 focus:outline-hidden transition-all shadow-2xs placeholder:text-slate-400"
+                        value={registeredEmail}
+                        onChange={(e) => setRegisteredEmail(e.target.value)}
+                        placeholder="e.g. patient@example.com"
+                        className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium bg-white text-slate-800 focus:border-[#018AAE] focus:ring-2 focus:ring-[#018AAE]/15 focus:outline-hidden transition-all shadow-2xs placeholder:text-slate-400"
                       />
                     </div>
                     <p className="text-[11px] text-slate-400 font-medium pt-0.5">
-                      Enter the 10-digit mobile number you used during your first registration.
+                      Enter the email address you used during your first registration.
                     </p>
                   </div>
 
@@ -490,14 +488,14 @@ export const PatientTypePage = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setRegisteredPhone('9873456780')}
+                      onClick={() => setRegisteredEmail('amit.sharma@example.com')}
                       className="text-[#018AAE] font-extrabold hover:underline cursor-pointer text-left sm:text-right"
                     >
-                      Use +91 9873456780
+                      Use amit.sharma@example.com
                     </button>
                   </div>
 
-                  {/* Action Button: Send SMS OTP */}
+                  {/* Action Button: Send Email OTP */}
                   <button
                     type="submit"
                     disabled={sendingOtp}
@@ -506,12 +504,12 @@ export const PatientTypePage = () => {
                     {sendingOtp ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Sending SMS OTP...</span>
+                        <span>Sending Email OTP...</span>
                       </>
                     ) : (
                       <>
-                        <Phone className="w-4 h-4" />
-                        <span>Send SMS OTP</span>
+                        <Mail className="w-4 h-4" />
+                        <span>Send Email OTP</span>
                         <span className="font-bold">&rarr;</span>
                       </>
                     )}
@@ -519,15 +517,15 @@ export const PatientTypePage = () => {
                 </form>
               </div>
             ) : (
-              /* ================= PHASE 2: 6-DIGIT SMS OTP VERIFICATION ================= */
+              /* ================= PHASE 2: 6-DIGIT EMAIL OTP VERIFICATION ================= */
               <div className="space-y-6 pt-1">
                 <div className="text-center space-y-1.5">
                   <h2 className="text-xl sm:text-2xl font-black text-[#0B2545] tracking-tight">
-                    Verify SMS OTP Code
+                    Verify Email OTP Code
                   </h2>
                   <p className="text-xs text-slate-500">
-                    A 6-digit SMS verification code has been dispatched to:{' '}
-                    <strong className="text-[#018AAE] font-bold">+91 {registeredPhone}</strong>
+                    A 6-digit verification code has been dispatched to:{' '}
+                    <strong className="text-[#018AAE] font-bold">{registeredEmail}</strong>
                   </p>
                 </div>
 
@@ -571,7 +569,7 @@ export const PatientTypePage = () => {
                         onClick={handleResendRegisteredOtp}
                         className="text-[#018AAE] font-bold hover:underline cursor-pointer"
                       >
-                        Resend SMS OTP
+                        Resend Email OTP
                       </button>
                     )}
                   </div>

@@ -245,7 +245,7 @@ export const NewPatientRegisterPage = () => {
     try {
       const fullName = `${title} ${firstName.trim()} ${lastName.trim()}`;
       const res = await api.post('/auth/send-otp', {
-        phone: cleanMobile,
+        email: cleanEmail,
         type: 'new_patient',
         name: fullName
       });
@@ -258,20 +258,20 @@ export const NewPatientRegisterPage = () => {
         setOtpTimer(60);
         setCurrentStep(2);
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        toast.success(`SMS Verification OTP sent to +91 ${cleanMobile}`);
+        toast.success(`Email Verification OTP sent to ${cleanEmail}`);
       }
     } catch (err) {
       console.error('Send OTP error:', err);
-      toast.error(err.response?.data?.message || 'Failed to send SMS OTP. Please try again.');
+      toast.error(err.response?.data?.message || 'Failed to send Email OTP. Please try again.');
     }
   };
 
   const handleResendOtp = async () => {
-    const cleanMobile = mobile.trim().replace(/\D/g, '').slice(-10);
+    const cleanEmail = email.trim().toLowerCase();
     try {
       const fullName = `${title} ${firstName.trim()} ${lastName.trim()}`;
       const res = await api.post('/auth/send-otp', {
-        phone: cleanMobile,
+        email: cleanEmail,
         type: 'new_patient',
         name: fullName
       });
@@ -280,28 +280,28 @@ export const NewPatientRegisterPage = () => {
           setGeneratedOtp(res.data.demoOtp);
         }
         setOtpTimer(60);
-        toast.success(`New SMS OTP sent to +91 ${cleanMobile}`);
+        toast.success(`New Email OTP sent to ${cleanEmail}`);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to resend SMS OTP.');
+      toast.error(err.response?.data?.message || 'Failed to resend Email OTP.');
     }
   };
 
-  // Handle Step 2: Verify SMS OTP & Finalize Registration
+  // Handle Step 2: Verify Email OTP & Finalize Registration
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     if (!otpInput.trim() || otpInput.trim().length !== 6) {
-      toast.error('Please enter the 6-digit code received via SMS.');
+      toast.error('Please enter the 6-digit code received via email.');
       return;
     }
 
     setVerifyingOtp(true);
     try {
-      const cleanMobile = mobile.trim().replace(/\D/g, '').slice(-10);
+      const cleanEmail = email.trim().toLowerCase();
 
-      // Verify SMS OTP with backend
+      // Verify Email OTP with backend
       const verifyRes = await api.post('/auth/verify-otp', {
-        phone: cleanMobile,
+        email: cleanEmail,
         otp: otpInput.trim(),
         type: 'new_patient'
       });
@@ -611,7 +611,7 @@ export const NewPatientRegisterPage = () => {
                 2
               </span>
               <span className={`text-[10px] sm:text-xs leading-tight truncate sm:whitespace-nowrap ${currentStep === 2 ? 'font-bold text-[#006680]' : 'font-medium text-slate-500'}`}>
-                SMS OTP Verification
+                Email OTP Verification
               </span>
             </div>
           </div>
@@ -998,7 +998,7 @@ export const NewPatientRegisterPage = () => {
                       type="submit"
                       className="px-5 py-2 rounded-lg bg-[#006680] hover:bg-[#005266] text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                     >
-                      <span>Verify mobile &amp; continue</span>
+                      <span>Verify email &amp; continue</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -1021,14 +1021,14 @@ export const NewPatientRegisterPage = () => {
 
                 <div className="text-center space-y-1.5 my-auto py-3">
                   <div className="w-12 h-12 mx-auto rounded-full bg-[#E8F8FA] text-[#006680] flex items-center justify-center border border-[#BCEEF5]">
-                    <Phone className="w-6 h-6" />
+                    <Mail className="w-6 h-6" />
                   </div>
                   <h2 className="text-lg font-bold text-slate-900">
-                    Verify Your Mobile Number
+                    Verify Your Email Address
                   </h2>
                   <p className="text-xs text-slate-600 max-w-md mx-auto">
-                    We have dispatched a 6-digit SMS OTP code to:{' '}
-                    <strong className="text-[#006680] font-bold">+91 {mobile.replace(/\D/g, '').slice(-10)}</strong>
+                    We have dispatched a 6-digit Email OTP code to:{' '}
+                    <strong className="text-[#006680] font-bold">{email.trim().toLowerCase()}</strong>
                   </p>
 
                   {/* Demonstration OTP Helper */}
@@ -1047,7 +1047,7 @@ export const NewPatientRegisterPage = () => {
                   <form onSubmit={handleVerifyOtp} className="space-y-4 max-w-sm mx-auto pt-2">
                     <div className="space-y-1 text-center">
                       <label className="text-xs font-bold text-slate-700 block">
-                        Enter 6-Digit SMS OTP *
+                        Enter 6-Digit Email OTP *
                       </label>
                       <input
                         type="text"
@@ -1069,7 +1069,7 @@ export const NewPatientRegisterPage = () => {
                           onClick={handleResendOtp}
                           className="text-[#006680] font-bold hover:underline cursor-pointer"
                         >
-                          Resend SMS OTP
+                          Resend Email OTP
                         </button>
                       )}
                     </div>
