@@ -557,10 +557,10 @@ export const NewPatientRegisterPage = () => {
         )}
       </header>
 
-      {/* ----------------- 2. COMPACT TOP HEADER: STEPPER + TITLE ON SAME ROW ----------------- */}
+      {/* ----------------- 2. COMPACT TOP HEADER: TITLE ON LEFT + STEPPER ON RIGHT ----------------- */}
       <div className="relative z-20 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-1 shrink-0">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-          {/* Left: Breadcrumb + 2-Step Stepper */}
+          {/* Left: Breadcrumb + Title & Subtitle */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
             <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium shrink-0">
               <Home className="w-3.5 h-3.5 text-slate-500" />
@@ -571,50 +571,49 @@ export const NewPatientRegisterPage = () => {
 
             <span className="hidden sm:inline text-slate-300">|</span>
 
-            {/* Stepper on Left beside Title */}
-            <div className="inline-flex items-center gap-2.5 bg-white/85 backdrop-blur-xs border border-[#BCEEF5] rounded-full px-3 py-1 shadow-2xs w-fit">
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
-                    currentStep >= 1
-                      ? 'bg-[#006680] text-white'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  1
-                </span>
-                <span className={`text-xs font-bold whitespace-nowrap ${currentStep === 1 ? 'text-[#006680]' : 'text-slate-600'}`}>
-                  Personal &amp; Address Details
-                </span>
-              </div>
-
-              <div className="w-8 sm:w-12 h-0.5 bg-slate-300"></div>
-
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
-                    currentStep === 2
-                      ? 'bg-[#006680] text-white ring-2 ring-[#006680]/20'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  2
-                </span>
-                <span className={`text-xs whitespace-nowrap ${currentStep === 2 ? 'font-bold text-[#006680]' : 'font-medium text-slate-500'}`}>
-                  SMS OTP Verification
-                </span>
-              </div>
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold text-[#018AAE] tracking-tight leading-tight">
+                Create Your Patient Account
+              </h1>
+              <p className="text-[11px] text-slate-600">
+                Enter your details to register with Brahm Shakti Hospital.
+              </p>
             </div>
           </div>
 
-          {/* Right/Beside: Title & Subtitle */}
-          <div className="lg:text-right">
-            <h1 className="text-lg sm:text-xl font-bold text-[#018AAE] tracking-tight leading-tight">
-              Create Your Patient Account
-            </h1>
-            <p className="text-[11px] text-slate-600">
-              Enter your details to register with Brahm Shakti Hospital.
-            </p>
+          {/* Right: 2-Step Stepper */}
+          <div className="inline-flex items-center gap-2.5 bg-white/85 backdrop-blur-xs border border-[#BCEEF5] rounded-full px-3 py-1 shadow-2xs w-fit lg:ml-auto">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                  currentStep >= 1
+                    ? 'bg-[#006680] text-white'
+                    : 'bg-slate-200 text-slate-600'
+                }`}
+              >
+                1
+              </span>
+              <span className={`text-xs font-bold whitespace-nowrap ${currentStep === 1 ? 'text-[#006680]' : 'text-slate-600'}`}>
+                Personal &amp; Address Details
+              </span>
+            </div>
+
+            <div className="w-8 sm:w-12 h-0.5 bg-slate-300"></div>
+
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                  currentStep === 2
+                    ? 'bg-[#006680] text-white ring-2 ring-[#006680]/20'
+                    : 'bg-slate-200 text-slate-600'
+                }`}
+              >
+                2
+              </span>
+              <span className={`text-xs whitespace-nowrap ${currentStep === 2 ? 'font-bold text-[#006680]' : 'font-medium text-slate-500'}`}>
+                SMS OTP Verification
+              </span>
+            </div>
           </div>
         </div>
       </div>

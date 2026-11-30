@@ -472,6 +472,14 @@ const INITIAL_HOME_EVENTS = [
 const HOSPITAL_FACILITIES = [
   {
     id: 'fac-01',
+    title: '24x7 Emergency Casualty & Trauma Resuscitation Bay',
+    badge: 'Emergency Ramp · 24x7 Triage',
+    image: 'https://res.cloudinary.com/urzka7oz/image/upload/v1796024582/WhatsApp_Image_2026-11-29_at_12.36.16_PM.jpg',
+    description: 'Direct ground-level ambulance ramp with cardiac defibrillators, crash carts, mobile ICU ambulances, and on-duty emergency physicians ready 24 hours a day.',
+    features: ['Direct Road-Level Ambulance Ramp', 'Zoll Biphasic Defibrillators & Crash Carts', 'Rapid Triage & Toxicology Protocol', 'Mobile ICU Ambulance Fleet on Call']
+  },
+  {
+    id: 'fac-02',
     title: 'Modular 4K Laparoscopic OT Suites',
     badge: 'Surgical Block · 2nd Floor',
     image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=1200',
@@ -479,7 +487,7 @@ const HOSPITAL_FACILITIES = [
     features: ['Laminar Airflow & HEPA-14 Clean Rooms', 'Stryker 4K Laparoscopy Systems', 'Laser Proctology & Endourology Station', 'Continuous Anesthesia Gas Scavenging']
   },
   {
-    id: 'fac-02',
+    id: 'fac-03',
     title: 'Level-III Neonatal & Pediatric ICU (NICU / PICU)',
     badge: 'Mother & Child Wing · Block C',
     image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&q=80&w=1200',
@@ -487,20 +495,12 @@ const HOSPITAL_FACILITIES = [
     features: ['GE Giraffe Micro-Environment Warmers', 'High-Frequency Oscillatory Ventilators', 'Continuous Multipara Cardio-Respiratory Monitors', 'Double Surface LED Phototherapy']
   },
   {
-    id: 'fac-03',
+    id: 'fac-04',
     title: 'Hemodialysis & Charitable Renal Care Center',
     badge: 'Dialysis Center · Ground Floor',
     image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&q=80&w=1200',
     description: 'High-flux hemodialysis unit equipped with Fresenius 4008S machines and multi-stage reverse osmosis (RO) water purification delivering subsidized, infection-free renal treatment.',
     features: ['Fresenius 4008S Dialysis Consoles', 'Double-Pass Ultra-Pure RO Water Plant', 'Dedicated Serology-Isolated Bays', 'Subsidized Charitable Trust Tariff']
-  },
-  {
-    id: 'fac-04',
-    title: '24x7 Emergency Casualty & Trauma Resuscitation Bay',
-    badge: 'Emergency Ramp · 24x7 Triage',
-    image: 'https://res.cloudinary.com/urzka7oz/image/upload/v1796024582/WhatsApp_Image_2026-11-29_at_12.36.16_PM.jpg',
-    description: 'Direct ground-level ambulance ramp with cardiac defibrillators, crash carts, mobile ICU ambulances, and on-duty emergency physicians ready 24 hours a day.',
-    features: ['Direct Road-Level Ambulance Ramp', 'Zoll Biphasic Defibrillators & Crash Carts', 'Rapid Triage & Toxicology Protocol', 'Mobile ICU Ambulance Fleet on Call']
   },
   {
     id: 'fac-05',
@@ -1037,7 +1037,7 @@ export const HomePage = () => {
   };
 
   // Showcase Unified Section State ('events' | 'location' | 'facilities')
-  const [activeShowcaseTab, setActiveShowcaseTab] = useState('events');
+  const [activeShowcaseTab, setActiveShowcaseTab] = useState('facilities');
   const [facilitySlideIndex, setFacilitySlideIndex] = useState(0);
 
   // Events Slider State & Dynamic Fetching
@@ -1052,39 +1052,6 @@ export const HomePage = () => {
   const [selectedNoticeModal, setSelectedNoticeModal] = useState(null);
   const [newsSearchTerm, setNewsSearchTerm] = useState('');
   const announcementsScrollRef = React.useRef(null);
-  const [isAnnouncementPaused, setIsAnnouncementPaused] = useState(false);
-
-  // Smooth, slow vertical auto-scroll for All Announcements list
-  useEffect(() => {
-    const container = announcementsScrollRef.current;
-    if (!container || isAnnouncementPaused) return;
-
-    let animId;
-    let accum = 0;
-    const speed = 0.35; // gentle slow scroll (~21px/sec at 60fps)
-
-    const step = () => {
-      if (container && !isAnnouncementPaused) {
-        const maxScroll = container.scrollHeight - container.clientHeight;
-        if (maxScroll > 2) {
-          accum += speed;
-          if (accum >= 1) {
-            const delta = Math.floor(accum);
-            accum -= delta;
-            if (container.scrollTop + delta >= maxScroll) {
-              container.scrollTop = 0;
-            } else {
-              container.scrollTop += delta;
-            }
-          }
-        }
-      }
-      animId = requestAnimationFrame(step);
-    };
-
-    animId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(animId);
-  }, [isAnnouncementPaused, patientNewsList.length]);
 
   useEffect(() => {
     const fetchPatientNews = async () => {
@@ -2956,13 +2923,9 @@ export const HomePage = () => {
                   </div>
                 </div>
 
-                {/* Fixed-Height Smooth Auto-Scrolling List of Announcements */}
+                {/* Fixed-Height Scrollable List of Announcements (Static Manual Scrollbar) */}
                 <div
                   ref={announcementsScrollRef}
-                  onMouseEnter={() => setIsAnnouncementPaused(true)}
-                  onMouseLeave={() => setIsAnnouncementPaused(false)}
-                  onTouchStart={() => setIsAnnouncementPaused(true)}
-                  onTouchEnd={() => setIsAnnouncementPaused(false)}
                   className="space-y-2.5 h-[395px] sm:h-[420px] overflow-y-auto pr-1.5"
                 >
                   {patientNewsList.map((item) => {
